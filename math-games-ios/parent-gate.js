@@ -76,6 +76,9 @@ var ParentGate = (function(){
       if (options.onSuccess) options.onSuccess();
       return;
     }
+    try {
+      if (window.EventTracker) EventTracker.log('parent_gate_open', { gateReason: options.reason || 'unknown' });
+    } catch(eOpen){}
     var nativePlatform = (window.__deviceInfo && window.__deviceInfo.platform) || '';
     var isNativeApp = nativePlatform === 'iOS' || nativePlatform === 'Android';
     if (isNativeApp && !options._nativeAttempted &&
@@ -233,11 +236,12 @@ var ParentGate = (function(){
         return;
       }
       unlock();
-      try { if (window.EventTracker) EventTracker.log('parent_gate_result', { method:'web', ok:1 }); } catch(eLog){}
+      try { if (window.EventTracker) EventTracker.log('parent_gate_result', { method:'web', ok:1, gateReason: options.reason || 'unknown' }); } catch(eLog){}
       removeGate();
       if (options.onSuccess) options.onSuccess();
     }
     document.getElementById('parentGateCancel').onclick = function(){
+      try { if (window.EventTracker) EventTracker.log('parent_gate_result', { method:'web', ok:0, reason:'cancelled', gateReason: options.reason || 'unknown' }); } catch(eCancel){}
       removeGate();
       if (options.onCancel) options.onCancel();
     };

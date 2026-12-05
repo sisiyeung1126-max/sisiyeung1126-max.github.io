@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sisiyeung1126-max.github.io/math-games-ios/worksheets/sitemap.xml
