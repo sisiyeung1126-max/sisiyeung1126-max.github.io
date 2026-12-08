@@ -16,7 +16,7 @@ var ParentGate = (function(){
   var TTL_MS = 12 * 60 * 1000;
   var MAX_ATTEMPTS = 3;
   var LOCK_MS = 30 * 1000;
-  var HOLD_MS = 2000;
+  var HOLD_MS = 1500;
   var inerted = [];
   var returnFocus = null;
 
@@ -126,16 +126,31 @@ var ParentGate = (function(){
     showAdultChallenge(options);
   }
 
+  function ensureGateStyle(){
+    if (!document || !document.head || document.getElementById('parentGateStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'parentGateStyle';
+    st.textContent =
+      '#parentGateAnswer::-webkit-outer-spin-button,#parentGateAnswer::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}' +
+      '#parentGateAnswer{-moz-appearance:textfield;appearance:textfield;box-sizing:border-box}' +
+      '#parentGateConfirm{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}' +
+      '#parentGateConfirm .pg-hold-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:#1b7a3d;transition:none;pointer-events:none}' +
+      '#parentGateConfirm.is-holding .pg-hold-fill{width:100%;transition:width 1.5s linear}' +
+      '#parentGateConfirm .pg-hold-label{position:relative;z-index:1}';
+    document.head.appendChild(st);
+  }
+
   function showAdultChallenge(options){
     options = options || {};
     removeGate();
+    ensureGateStyle();
     // Same fallback the paywall uses when passcode / Face ID cannot run
     // or times out: multi-step adult arithmetic (not a simple sum) plus hold.
     // Callers that then open an external URL set parentGatePassed so native
     // openURL still leaves the app. Denial never reaches this task.
-    var factorA = 17 + Math.floor(Math.random() * 13);
-    var factorB = 14 + Math.floor(Math.random() * 12);
-    var offset = 37 + Math.floor(Math.random() * 53);
+    var factorA = 11 + Math.floor(Math.random() * 5);
+    var factorB = 4 + Math.floor(Math.random() * 4);
+    var offset = 10 + Math.floor(Math.random() * 5) * 5;
     var answer = factorA * factorB + offset;
     var attempts = 0;
     var lockedUntil = 0;
@@ -163,20 +178,26 @@ var ParentGate = (function(){
         '<div style="font-size:2rem">👨‍👩‍👧</div>' +
         '<h2 id="parentGateTitle" style="margin:8px 0;color:#143a57;font-size:1.2rem">' +
           t('請家長完成驗證', '请家长完成验证', 'Parent verification') + '</h2>' +
-        '<p style="color:#5a6282;line-height:1.5;margin:0 0 14px">' +
+        '<p style="color:#5a6282;line-height:1.5;margin:0 0 8px">' +
           t('此區域包含家長資料、外部操作或購買選項。請成年人完成驗證（先計算，再按住確認）。',
             '此区域包含家长资料、外部操作或购买选项。请成年人完成验证（先计算，再按住确认）。',
             'This area includes parent information, external actions, or purchase options. An adult should work out the answer, then press and hold to confirm.') + '</p>' +
+        '<p id="parentGateNoChargeNote" style="color:#1b5e20;background:#eef8f0;border:1px solid #c8e6c9;border-radius:10px;padding:7px 10px;font-size:.82rem;font-weight:700;line-height:1.4;margin:0 0 14px">' +
+          t('🔒 此驗證不會產生任何收費，僅確認由家長檢視資料或方案。',
+            '🔒 此验证不会产生任何收费，仅确认由家长检视资料或方案。',
+            '🔒 This check will never charge you — it only confirms a grown-up is viewing parent info or plans.') + '</p>' +
         '<label for="parentGateAnswer" style="display:block;font-weight:900;color:#143a57;margin-bottom:8px">' +
           factorA + ' × ' + factorB + ' + ' + offset + ' = ?</label>' +
         '<input id="parentGateAnswer" type="number" inputmode="numeric" autocomplete="off" ' +
           'style="width:100%;min-height:52px;border:2px solid #bfe0f5;border-radius:14px;text-align:center;font-size:1.4rem;font-weight:900">' +
         '<p id="parentGateError" role="alert" aria-live="polite" style="min-height:22px;color:#b71c1c;margin:8px 0 0"></p>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">' +
-          '<button type="button" id="parentGateCancel" style="min-height:48px;border:1px solid #d8eaf6;border-radius:14px;background:#fff;font-weight:800">' +
+          '<button type="button" id="parentGateCancel" style="min-height:48px;border:1px solid #d8eaf6;border-radius:14px;background:#fff;color:#143a57;font-weight:800;cursor:pointer">' +
             t('取消', '取消', 'Cancel') + '</button>' +
-          '<button type="button" id="parentGateConfirm" style="min-height:48px;border:0;border-radius:14px;background:#2f7fbf;color:#fff;font-weight:900">' +
-            t('按住 2 秒確認', '按住 2 秒确认', 'Hold 2 seconds to confirm') + '</button>' +
+          '<button type="button" id="parentGateConfirm" style="min-height:48px;border:0;border-radius:14px;background:#2f7fbf;color:#fff;font-weight:900;cursor:pointer">' +
+            '<span class="pg-hold-fill" aria-hidden="true"></span>' +
+            '<span class="pg-hold-label" id="parentGateConfirmLabel">' + t('按住 1.5 秒確認', '按住 1.5 秒确认', 'Hold 1.5s to confirm') + '</span>' +
+          '</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(overlay);
@@ -246,16 +267,31 @@ var ParentGate = (function(){
       if (options.onCancel) options.onCancel();
     };
     var holdTimer = null;
+    var confirmLabel = document.getElementById('parentGateConfirmLabel');
+    function setConfirmText(txt){
+      if (confirmLabel) confirmLabel.textContent = txt;
+      else confirmBtn.textContent = txt;
+    }
     function beginHold(e){
       if (e && e.preventDefault) e.preventDefault();
       if (confirmBtn.disabled || Date.now() < lockedUntil || holdTimer) return;
-      confirmBtn.textContent = t('繼續按住…', '继续按住…', 'Keep holding…');
-      holdTimer = setTimeout(function(){ holdTimer = null; confirm(); }, HOLD_MS);
+      setConfirmText(t('繼續按住…', '继续按住…', 'Keep holding…'));
+      if (confirmBtn.classList) {
+        confirmBtn.classList.remove('is-holding');
+        void confirmBtn.offsetWidth;
+        confirmBtn.classList.add('is-holding');
+      }
+      holdTimer = setTimeout(function(){
+        holdTimer = null;
+        if (confirmBtn.classList) confirmBtn.classList.remove('is-holding');
+        confirm();
+      }, HOLD_MS);
     }
     function cancelHold(){
       if (holdTimer) clearTimeout(holdTimer);
       holdTimer = null;
-      if (!confirmBtn.disabled) confirmBtn.textContent = t('按住 2 秒確認', '按住 2 秒确认', 'Hold 2 seconds to confirm');
+      if (confirmBtn.classList) confirmBtn.classList.remove('is-holding');
+      if (!confirmBtn.disabled) setConfirmText(t('按住 1.5 秒確認', '按住 1.5 秒确认', 'Hold 1.5s to confirm'));
     }
     confirmBtn.onclick = function(e){ if (e) e.preventDefault(); };
     confirmBtn.onpointerdown = beginHold;

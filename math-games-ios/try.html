@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-itunes-app" content="app-id=6785965928">
+<title>免費試玩互動數學教學｜異分母通分・天平解方程・分數牆比較・百格百分數｜Sobo Math</title>
+<meta name="description" content="免下載、免註冊！直接體驗 Sobo Math App 內 4 大皇牌互動數學圖解（小五異分母通分、天平解方程、小四分數牆比較、小六百格百分數），親手操作立即看懂數學原理。">
+<link rel="canonical" href="https://sobomath.github.io/try.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_HK">
+<meta property="og:site_name" content="Sobo Math">
+<meta property="og:title" content="免費試玩互動數學教學｜異分母通分・天平解方程・分數牆比較・百格百分數｜Sobo Math">
+<meta property="og:description" content="免下載、免註冊！直接體驗 Sobo Math App 內 4 大皇牌互動數學圖解（小五異分母通分、天平解方程、小四分數牆比較、小六百格百分數），親手操作立即看懂數學原理。">
+<meta property="og:url" content="https://sobomath.github.io/try.html">
+<meta property="og:image" content="https://sobomath.github.io/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="免費試玩互動數學教學｜異分母通分・天平解方程・分數牆比較・百格百分數｜Sobo Math">
+<meta name="twitter:description" content="免下載、免註冊！直接體驗 Sobo Math App 內 4 大皇牌互動數學圖解（小五異分母通分、天平解方程、小四分數牆比較、小六百格百分數），親手操作立即看懂數學原理。">
+<meta name="twitter:image" content="https://sobomath.github.io/og-cover.png">
+<script src="i18n.js"></script>
+<script>
+// Minimal browser shim so Sobo Math's real production CPA teaching engines run standalone.
+window.UnitCommon = {
+  isSC: function(){ return !!(window.HKCi18n && HKCi18n.isSC && HKCi18n.isSC()); },
+  isEN: function(){ return !!(window.HKCi18n && HKCi18n.isEN && HKCi18n.isEN()); },
+  t: function(zh, sc, en){
+    if (window.HKCi18n && HKCi18n.t) return HKCi18n.t(zh, sc, en);
+    return zh;
+  },
+  completeInteractiveVisualQuest: function(){
+    if (typeof window.__onDemoLabMastered === 'function') window.__onDemoLabMastered();
+  }
+};
+</script>
+<script src="visuals/frac-wall-core.js"></script>
+<script src="visuals/frac-wall-lab.js"></script>
+<script src="visuals/bakery-core.js"></script>
+<script src="visuals/common-denom-builder.js"></script>
+<script src="visuals/balance-scale.js"></script>
+<script src="visuals/percent-grid-lab.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'PingFang HK','Noto Sans HK','Microsoft YaHei',sans-serif;background:#f4f8fc;color:#143a57;line-height:1.6}
+.topbar{background:#0d2137;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(13,33,55,.2)}
+.topbar-in{max-width:780px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{color:#fff;text-decoration:none;font-weight:900;font-size:1.02rem;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.brand img{width:28px;height:28px;border-radius:50%;background:rgba(255,213,79,.2);padding:2px}
+.nav-r{display:flex;gap:8px;align-items:center}
+.nav-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.24);border-radius:10px;padding:8px 12px;font-weight:800;font-size:0.82rem;cursor:pointer;font-family:inherit;text-decoration:none}
+.nav-cta{background:linear-gradient(135deg,#ffd54f,#ff9800);color:#0d2137;border:none;font-weight:900}
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px 56px}
+.hero{background:linear-gradient(150deg,#0d2137 0%,#1a507b 100%);color:#fff;border-radius:18px;padding:18px 20px;margin-bottom:14px}
+.hero-tag{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,213,79,.18);border:1px solid rgba(255,213,79,.45);color:#ffd54f;font-size:0.76rem;font-weight:800;margin-bottom:6px}
+.hero h1{font-size:1.28rem;font-weight:900;margin-bottom:4px;color:#fff;line-height:1.3}
+.hero p{font-size:0.86rem;color:#d9edfc;line-height:1.5}
+.lab-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.lab-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:8px 6px;border-radius:14px;border:1.5px solid #cfe2f2;background:#fff;color:#143a57;font-family:inherit;cursor:pointer;text-align:center;transition:all .14s}
+.lab-tab .lt-grade{font-size:0.75rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#eaf4fc;color:#1565c0}
+.lab-tab .lt-name{font-size:0.86rem;font-weight:900;line-height:1.25}
+.lab-tab.active{background:linear-gradient(150deg,#143a57,#226395);color:#fff;border-color:#143a57;box-shadow:0 6px 16px rgba(20,58,87,.22)}
+.lab-tab.active .lt-grade{background:rgba(255,213,79,.22);color:#ffd54f}
+.stage-card{background:#fff;border:1.5px solid #d8e6f2;border-radius:18px;padding:18px 16px;box-shadow:0 8px 24px rgba(20,58,87,.07);margin-bottom:14px}
+.stage-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed #d8e6f2}
+.stage-head h2{font-size:1.08rem;font-weight:900;color:#0d2137}
+#stageWsLink{display:inline-flex;align-items:center;min-height:44px;padding:4px 2px}
+.stage-desc{font-size:0.86rem;color:#3d5368;margin-bottom:12px;line-height:1.55}
+.preset-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.preset-btn{min-height:44px;padding:8px 13px;border-radius:10px;border:1.5px solid #c5dff5;background:#f4f9fe;color:#143a57;font-weight:800;font-size:0.86rem;cursor:pointer;font-family:inherit}
+.preset-btn.active{background:#2f7fbf;color:#fff;border-color:#2f7fbf}
+.lab-mount{min-height:220px}
+.lab-mount .btn-primary{min-height:44px;padding:10px 16px;border-radius:12px;border:none;background:linear-gradient(135deg,#2f7fbf,#143a57);color:#fff;font-weight:900;font-size:0.9rem;cursor:pointer;font-family:inherit;box-shadow:0 3px 10px rgba(20,58,87,.18)}
+.lab-mount .btn-secondary{min-height:44px;padding:9px 14px;border-radius:12px;border:1.5px solid #b9d5ec;background:#fff;color:#143a57;font-weight:800;font-size:0.86rem;cursor:pointer;font-family:inherit}
+.lab-mount .btn-primary:hover{filter:brightness(1.06)}
+.lab-mount .btn-secondary:hover{background:#f0f7fd;border-color:#2f7fbf}
+.lab-mount .mbs-wrap{margin:0;padding:14px;border-radius:14px;background:linear-gradient(160deg,#f5faff,#edf5fc);border:1.5px solid #cfe2f2}
+.lab-mount .mbs-btns{display:flex;flex-direction:column;gap:8px;max-width:340px;margin:10px auto 0}
+.pedagogy-note{margin-top:14px;padding:11px 14px;border-radius:12px;background:#fffbf0;border:1.5px solid #ffe082;color:#5d4037;font-size:0.84rem;line-height:1.55}
+.pedagogy-note b{color:#0d2137}
+.celebrate-bar{display:none;margin-top:12px;padding:13px 14px;border-radius:14px;background:#e8f5e9;border:1.5px solid #81c784;color:#1b5e20;font-size:0.88rem;font-weight:800;text-align:center}
+.celebrate-bar.show{display:block}
+.celebrate-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;min-height:44px;padding:9px 16px;border-radius:12px;background:linear-gradient(135deg,#ffd54f,#ffb300);color:#0d2137;font-weight:900;font-size:0.88rem;text-decoration:none;box-shadow:0 4px 12px rgba(255,179,0,.32)}
+.cta-card{background:linear-gradient(155deg,#143a57 0%,#1d537d 100%);color:#fff;border-radius:18px;padding:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 8px 24px rgba(20,58,87,.2)}
+.cta-card h3{font-size:1.04rem;font-weight:900;color:#ffd54f;margin-bottom:4px}
+.cta-card p{font-size:0.84rem;color:#dfeffb;max-width:460px;line-height:1.5}
+.cta-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cta-qr{width:66px;height:66px;border-radius:10px;background:#fff;padding:3px;flex-shrink:0}
+.cta-qr svg{width:100%;height:100%;display:block}
+.cta-btns{display:flex;flex-direction:column;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border-radius:12px;font-weight:900;font-size:0.9rem;text-decoration:none;cursor:pointer;font-family:inherit;text-align:center}
+.btn-gold{background:linear-gradient(135deg,#ffd54f,#ffb300);color:#0d2137;box-shadow:0 4px 14px rgba(255,179,0,.35)}
+.btn-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.32);font-size:0.84rem;font-weight:800}
+@media(max-width:600px){
+  .topbar{padding:6px 10px}
+  .topbar-in{flex-wrap:nowrap;gap:6px}
+  .brand{font-size:0.9rem;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-r{gap:6px;flex-shrink:0}
+  .nav-btn{padding:6px 10px;font-size:0.8rem}
+  #navWsLink{display:none}
+  .wrap{padding:8px 12px 44px}
+  .hero{padding:9px 14px;margin-bottom:8px;border-radius:14px}
+  .hero-tag,.hero p{display:none}
+  .hero h1{font-size:1.02rem;margin:0}
+  .lab-tabs{display:flex;overflow-x:auto;gap:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 88%,transparent 100%)}
+  .lab-tabs::-webkit-scrollbar{display:none}
+  .lab-tab{flex:0 0 auto;flex-direction:row;min-height:44px;padding:6px 12px;gap:6px;white-space:nowrap}
+  .lab-tab .lt-grade{display:none}
+  .stage-card{padding:11px 12px;border-radius:16px}
+  .stage-head{margin-bottom:6px;padding-bottom:6px;gap:4px}
+  .stage-head h2{font-size:0.98rem}
+  .stage-desc{display:none}
+  .preset-row{margin-bottom:8px;gap:6px}
+}
+</style>
+<script src="asc-campaign.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><img src="sobo-baby.png" alt="Sobo"><span id="brandTitle">Sobo Math · 互動數學圖解</span></a>
+    <div class="nav-r">
+      <button type="button" class="nav-btn" id="btnLabLang">EN</button>
+      <a class="nav-btn" id="navWsLink" href="worksheets/index.html">免費工作紙</a>
+      <a class="nav-btn nav-cta" id="navAppLink" href="https://apps.apple.com/hk/app/sobo-math/id6785965928?ct=web_try_nav&amp;mt=8" target="_blank" rel="noopener">下載 App</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="hero-tag" id="heroTag">✨ App 內真實互動教具 · 免下載即玩</span>
+    <h1 id="heroTitle">動手玩明小四至小六數學！</h1>
+    <p id="heroSub">直接體驗 Sobo Math 4 大互動數學圖解——親手切分數通分、撥天平解方程、塗百格學百分數，不用死背口訣。</p>
+  </section>
+
+  <div class="lab-tabs" role="tablist">
+    <button type="button" class="lab-tab active" data-lab="bakery">
+      <span class="lt-grade" data-zh="小五" data-en="P5">小五</span>
+      <span class="lt-name" data-zh="🍰 異分母通分" data-en="🍰 Common Denom">🍰 異分母通分</span>
+    </button>
+    <button type="button" class="lab-tab" data-lab="balance">
+      <span class="lt-grade" data-zh="小五／六" data-en="P5–P6">小五／六</span>
+      <span class="lt-name" data-zh="⚖️ 天平解方程" data-en="⚖️ Balance Equations">⚖️ 天平解方程</span>
+    </button>
+    <button type="button" class="lab-tab" data-lab="wall">
+      <span class="lt-grade" data-zh="小四" data-en="P4">小四</span>
+      <span class="lt-name" data-zh="🧱 分數牆比較" data-en="🧱 Fraction Wall">🧱 分數牆比較</span>
+    </button>
+    <button type="button" class="lab-tab" data-lab="percent">
+      <span class="lt-grade" data-zh="小六" data-en="P6">小六</span>
+      <span class="lt-name" data-zh="🎨 百格百分數" data-en="🎨 100-Grid Percent">🎨 百格百分數</span>
+    </button>
+  </div>
+
+  <section class="stage-card">
+    <div class="stage-head">
+      <h2 id="stageTitle">🍰 異分母通分圖解（小五 5N2）</h2>
+      <a id="stageWsLink" href="worksheets/unit-16.html" style="font-size:0.82rem;font-weight:800;color:#2f7fbf;text-decoration:none">📄 同單元免費工作紙 →</a>
+    </div>
+    <p class="stage-desc" id="stageDesc"></p>
+    <div class="preset-row" id="presetRow" style="display:none"></div>
+    <div class="lab-mount" id="labMount"></div>
+    <div class="celebrate-bar" id="celebrateBar"></div>
+    <div class="pedagogy-note" id="pedagogyNote"></div>
+  </section>
+
+  <section class="cta-card">
+    <div>
+      <h3 id="ctaTitle">📱 喜歡這種「親手玩明」的學法？</h3>
+      <p id="ctaDesc">Sobo Math（iOS・無廣告）收錄小四至小六全部 41 個單元的專屬互動圖解 ＋ 5,299 題練習 ＋ 1,246 題「先列式・再作答」拆步引導，免費即可循序學完全部單元。</p>
+    </div>
+    <div class="cta-right">
+      <div class="cta-qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 39 39" role="img" aria-label="Scan to download Sobo Math on the App Store" shape-rendering="crispEdges"><rect width="39" height="39" rx="2" fill="#ffffff"/><path d="M5 5h7v1h-7zM14 5h4v1h-4zM21 5h4v1h-4zM27 5h7v1h-7zM5 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM20 6h3v1h-3zM25 6h1v1h-1zM27 6h1v1h-1zM33 6h1v1h-1zM5 7h1v1h-1zM7 7h3v1h-3zM11 7h1v1h-1zM14 7h1v1h-1zM17 7h1v1h-1zM19 7h3v1h-3zM25 7h1v1h-1zM27 7h1v1h-1zM29 7h3v1h-3zM33 7h1v1h-1zM5 8h1v1h-1zM7 8h3v1h-3zM11 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h2v1h-2zM22 8h1v1h-1zM24 8h1v1h-1zM27 8h1v1h-1zM29 8h3v1h-3zM33 8h1v1h-1zM5 9h1v1h-1zM7 9h3v1h-3zM11 9h1v1h-1zM15 9h3v1h-3zM19 9h1v1h-1zM21 9h5v1h-5zM27 9h1v1h-1zM29 9h3v1h-3zM33 9h1v1h-1zM5 10h1v1h-1zM11 10h1v1h-1zM13 10h2v1h-2zM19 10h3v1h-3zM23 10h1v1h-1zM25 10h1v1h-1zM27 10h1v1h-1zM33 10h1v1h-1zM5 11h7v1h-7zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM23 11h1v1h-1zM25 11h1v1h-1zM27 11h7v1h-7zM14 12h1v1h-1zM20 12h2v1h-2zM23 12h3v1h-3zM5 13h5v1h-5zM11 13h4v1h-4zM18 13h2v1h-2zM22 13h1v1h-1zM24 13h1v1h-1zM26 13h1v1h-1zM28 13h1v1h-1zM30 13h1v1h-1zM32 13h1v1h-1zM5 14h2v1h-2zM8 14h3v1h-3zM16 14h3v1h-3zM22 14h6v1h-6zM29 14h1v1h-1zM33 14h1v1h-1zM5 15h1v1h-1zM7 15h2v1h-2zM10 15h4v1h-4zM15 15h1v1h-1zM17 15h1v1h-1zM20 15h4v1h-4zM25 15h1v1h-1zM27 15h2v1h-2zM5 16h4v1h-4zM10 16h1v1h-1zM12 16h2v1h-2zM16 16h1v1h-1zM21 16h1v1h-1zM24 16h1v1h-1zM26 16h2v1h-2zM29 16h2v1h-2zM32 16h1v1h-1zM5 17h1v1h-1zM7 17h3v1h-3zM11 17h1v1h-1zM14 17h2v1h-2zM18 17h1v1h-1zM22 17h2v1h-2zM28 17h1v1h-1zM30 17h2v1h-2zM5 18h1v1h-1zM7 18h1v1h-1zM9 18h2v1h-2zM12 18h3v1h-3zM16 18h3v1h-3zM21 18h9v1h-9zM33 18h1v1h-1zM8 19h1v1h-1zM10 19h4v1h-4zM15 19h1v1h-1zM18 19h3v1h-3zM22 19h1v1h-1zM26 19h1v1h-1zM29 19h3v1h-3zM6 20h1v1h-1zM8 20h2v1h-2zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM24 20h2v1h-2zM29 20h1v1h-1zM32 20h1v1h-1zM5 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM13 21h2v1h-2zM16 21h1v1h-1zM18 21h3v1h-3zM22 21h1v1h-1zM24 21h1v1h-1zM28 21h1v1h-1zM30 21h2v1h-2zM5 22h2v1h-2zM8 22h3v1h-3zM12 22h2v1h-2zM15 22h4v1h-4zM21 22h1v1h-1zM23 22h2v1h-2zM27 22h3v1h-3zM31 22h1v1h-1zM33 22h1v1h-1zM5 23h1v1h-1zM11 23h2v1h-2zM14 23h2v1h-2zM20 23h2v1h-2zM23 23h1v1h-1zM25 23h2v1h-2zM29 23h1v1h-1zM31 23h1v1h-1zM5 24h1v1h-1zM7 24h1v1h-1zM10 24h1v1h-1zM14 24h1v1h-1zM19 24h1v1h-1zM21 24h1v1h-1zM25 24h2v1h-2zM29 24h1v1h-1zM32 24h1v1h-1zM5 25h2v1h-2zM11 25h1v1h-1zM14 25h1v1h-1zM18 25h2v1h-2zM22 25h1v1h-1zM25 25h5v1h-5zM31 25h3v1h-3zM13 26h1v1h-1zM15 26h3v1h-3zM21 26h1v1h-1zM25 26h1v1h-1zM29 26h5v1h-5zM5 27h7v1h-7zM13 27h1v1h-1zM17 27h1v1h-1zM19 27h3v1h-3zM23 27h3v1h-3zM27 27h1v1h-1zM29 27h3v1h-3zM5 28h1v1h-1zM11 28h1v1h-1zM17 28h1v1h-1zM23 28h3v1h-3zM29 28h1v1h-1zM32 28h1v1h-1zM5 29h1v1h-1zM7 29h3v1h-3zM11 29h1v1h-1zM13 29h1v1h-1zM15 29h2v1h-2zM18 29h1v1h-1zM20 29h3v1h-3zM25 29h5v1h-5zM31 29h1v1h-1zM5 30h1v1h-1zM7 30h3v1h-3zM11 30h1v1h-1zM13 30h5v1h-5zM19 30h1v1h-1zM21 30h1v1h-1zM28 30h1v1h-1zM30 30h2v1h-2zM33 30h1v1h-1zM5 31h1v1h-1zM7 31h3v1h-3zM11 31h1v1h-1zM13 31h1v1h-1zM18 31h4v1h-4zM23 31h3v1h-3zM27 31h6v1h-6zM5 32h1v1h-1zM11 32h1v1h-1zM13 32h1v1h-1zM16 32h1v1h-1zM21 32h1v1h-1zM23 32h1v1h-1zM25 32h2v1h-2zM28 32h3v1h-3zM32 32h1v1h-1zM5 33h7v1h-7zM13 33h1v1h-1zM15 33h1v1h-1zM18 33h1v1h-1zM22 33h3v1h-3zM26 33h1v1h-1zM29 33h1v1h-1zM31 33h1v1h-1z" fill="#0d2137"/></svg>
+</div>
+      <div class="cta-btns">
+        <a class="btn btn-gold" href="https://apps.apple.com/hk/app/sobo-math/id6785965928?ct=web_try_cta&amp;mt=8" target="_blank" rel="noopener" id="ctaAppBtn">前往 App Store 免費下載 →</a>
+        <a class="btn btn-ghost" href="worksheets/index.html" id="ctaWsBtn">📄 瀏覽 41 單元免費 A4 工作紙</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var activeLab = 'bakery';
+  var activePreset = 0;
+
+  var BAKERY_PRESETS = [
+    { label:'1/2 + 1/3', aNum:1, aDen:2, bNum:1, bDen:3, op:'+', ctxTc:'莓果 1/2 + 鮮奶油 1/3', ctxEn:'Berries 1/2 + cream 1/3' },
+    { label:'3/4 − 1/2', aNum:3, aDen:4, bNum:1, bDen:2, op:'-', ctxTc:'朱古力 3/4 − 用去 1/2', ctxEn:'Chocolate 3/4 − used 1/2' },
+    { label:'2/3 + 1/4', aNum:2, aDen:3, bNum:1, bDen:4, op:'+', ctxTc:'芒果 2/3 + 椰漿 1/4', ctxEn:'Mango 2/3 + coconut 1/4' }
+  ];
+
+  var BALANCE_PRESETS = [
+    { label:'2x + 3 = 11', leftX:2, leftC:3, rightC:11 },
+    { label:'x − 3 = 8', leftX:1, leftC:-3, rightC:8 },
+    { label:'3(x + 2) = 15', expandN:3, expandC:2, rightC:15 },
+    { label:'3x + 2x = 20', leftX:5, leftC:0, rightC:20, leftXGroups:[3,2], combineOp:'+' }
+  ];
+
+  var PERCENT_PRESETS = [
+    { labelZh:'塗格互化（% / 小數 / 分數）', labelEn:'Shade & Convert', mode:'shade' },
+    { labelZh:'求整數的 %', labelEn:'Percent of a Number', mode:'of' },
+    { labelZh:'百分比增減', labelEn:'Percent Change', mode:'change' }
+  ];
+
+  var LABS = {
+    bakery: {
+      titleZh: '🍰 異分母通分圖解（小五 5N2）',
+      titleEn: '🍰 Common Denominator Visual (P5 Unlike Fractions)',
+      descZh: '1/2 + 1/3 為什麼不是 2/5？親手切開拼拼看！',
+      descEn: 'Why is 1/2 + 1/3 never 2/5? Slice and combine to see!',
+      noteZh: '<b>💡 家長小貼士（為什麼這樣教）：</b>香港小五最常見錯誤是把異分母直接「分子加分子、分母加分母」。透過保留原切線的細分與雙色合併長條，孩子一眼就看懂 1/2 = 3/6、1/3 = 2/6，拼起來自然是 5/6。',
+      noteEn: '<b>💡 For parents (why this works):</b> Kids often add tops and bottoms straight across. Keeping original cut lines visible and merging both colored bars proves visually why 1/2 + 1/3 = 3/6 + 2/6 = 5/6.',
+      wsHref: 'worksheets/unit-16.html',
+      wsZh: '📄 列印 5N2 分數(三) 免費工作紙 →',
+      wsEn: '📄 Print P5 Fractions worksheet →'
+    },
+    balance: {
+      titleZh: '⚖️ 天平解方程（小五／六 5A2・6A1）',
+      titleEn: '⚖️ Balance Scale Equations (P5–P6 Algebra)',
+      descZh: 'x 藏著哪個數？兩邊做一樣的事找出來！',
+      descEn: 'What number is x? Do the same to both pans to find out!',
+      noteZh: '<b>💡 家長小貼士（為什麼這樣教）：</b>孩子解 2x + 3 = 11 常忘記先減 3 或漏除另一邊。天平搭配下方「即時橫式步驟紀錄」，把具體操作直接連上學校功課的解方程寫法。',
+      noteEn: '<b>💡 For parents (why this works):</b> Pairing every physical balance move with the live algebraic step tape bridges hands-on intuition directly to written exam working.',
+      wsHref: 'worksheets/unit-21.html',
+      wsZh: '📄 列印 5A2 簡易方程免費工作紙 →',
+      wsEn: '📄 Print Simple Equations worksheet →'
+    },
+    wall: {
+      titleZh: '🧱 分數牆比較（小四 4N6）',
+      titleEn: '🧱 Fraction Wall Comparison (P4 Fractions)',
+      descZh: '把格子切多一倍，分數會變大嗎？按按看！',
+      descEn: 'Does cutting a bar into more pieces make it bigger? Try it!',
+      noteZh: '<b>💡 家長小貼士（為什麼這樣教）：</b>單背「分子分母同乘同除」很容易忘記原理。上下疊層同時標出 1/2 ＝ 2/4 ＝ 4/8，讓孩子親眼確認「份數切細、總長度與數線位置絲毫不變」。',
+      noteEn: '<b>💡 For parents (why this works):</b> Stacking 1/2, 2/4, and 4/8 directly on top of one another with the number line proves why multiplying top and bottom keeps the exact same value.',
+      wsHref: 'worksheets/unit-06.html',
+      wsZh: '📄 列印 4N6 分數(二) 免費工作紙 →',
+      wsEn: '📄 Print P4 Fractions worksheet →'
+    },
+    percent: {
+      titleZh: '🎨 百格百分數（小六 6N3 / 6N4）',
+      titleEn: '🎨 100-Grid Percentages (P6 Percentages)',
+      descZh: '按「+10 格」塗滿方格，一眼看懂 %、小數和分數！',
+      descEn: 'Tap "+10" to fill rows and see %, decimals & fractions sync!',
+      noteZh: '<b>💡 家長小貼士（為什麼這樣教）：</b>小六生常把 0.4 與 4% 混淆。按 4 下「+10 格（一整行）」塗出 40 格（40% = 0.4），再對比 4 小格（4% = 0.04），位值觀念一次釐清。',
+      noteEn: '<b>💡 For parents (why this works):</b> Filling 4 full rows (40% = 0.4) vs 4 single cells (4% = 0.04) clears up classic percent/decimal place-value errors effortlessly.',
+      wsHref: 'worksheets/unit-29.html',
+      wsZh: '📄 列印 6N3 百分數免費工作紙 →',
+      wsEn: '📄 Print P6 Percentages worksheet →'
+    }
+  };
+
+  function isEN(){ return !!(window.HKCi18n && HKCi18n.isEN && HKCi18n.isEN()); }
+  function T(zh, en){ return isEN() ? en : zh; }
+
+  window.__onDemoLabMastered = function(){
+    var bar = document.getElementById('celebrateBar');
+    if (!bar) return;
+    var msg = T(
+      '🎉 太棒了！你剛剛親手操作並掌握了這個概念——App 內還有小四至小六全部 41 個單元的互動數學圖解！',
+      '🎉 Awesome! You mastered this concept hands-on — all 41 HK P4–P6 visual lessons await inside Sobo Math!'
+    );
+    var cta = T('📱 免費下載 App 解鎖全 41 單元 →', '📱 Download Free for All 41 Units →');
+    bar.innerHTML = '<div>' + msg + '</div>' +
+      '<a class="celebrate-cta" href="https://apps.apple.com/hk/app/sobo-math/id6785965928?ct=web_try_celebrate&amp;mt=8" target="_blank" rel="noopener">' + cta + '</a>';
+    bar.classList.add('show');
+    if (window.SoboAscCampaign && SoboAscCampaign.decorateLinks) SoboAscCampaign.decorateLinks();
+  };
+
+  function syncChrome(){
+    document.getElementById('btnLabLang').textContent = isEN() ? '繁中' : 'EN';
+    document.getElementById('brandTitle').textContent = T('Sobo Math · 互動數學圖解', 'Sobo Math · Interactive Math');
+    document.getElementById('navWsLink').textContent = T('免費工作紙', 'Free Worksheets');
+    document.getElementById('navAppLink').textContent = T('下載 App', 'Download App');
+    document.getElementById('heroTag').textContent = T('✨ App 內真實互動教具 · 免下載即玩', '✨ Real in-app visual labs · Play in your browser');
+    document.getElementById('heroTitle').textContent = T('動手玩明小四至小六數學！', 'Touch & See HK P4–P6 Math!');
+    document.getElementById('heroSub').textContent = T(
+      '直接體驗 Sobo Math 4 大互動數學圖解——親手切分數、撥天平、塗百格，不用死背口訣。',
+      'Play 4 real interactive workshops from Sobo Math — slice fractions, balance scales, and shade 100-grids!'
+    );
+    document.getElementById('ctaTitle').textContent = T('📱 喜歡這種「親手玩明」的學法？', '📱 Love learning by touching & seeing?');
+    document.getElementById('ctaDesc').textContent = T(
+      'Sobo Math（iOS・無廣告）收錄小四至小六全部 41 個單元的專屬互動圖解 ＋ 5,299 題練習 ＋ 1,246 題「先列式・再作答」拆步引導，免費即可循序學完全部單元。',
+      'Sobo Math (iOS, ad-free) packs interactive visual lessons across all 41 HK P4–P6 units + 5,299 practice items + 1,246 guided equation steps — free to finish in order.'
+    );
+    document.getElementById('ctaAppBtn').textContent = T('前往 App Store 免費下載 →', 'Download Free on App Store →');
+    document.getElementById('ctaWsBtn').textContent = T('📄 瀏覽 41 單元免費 A4 工作紙', '📄 Browse 41 Free A4 Worksheets');
+    var grades = document.querySelectorAll('.lab-tab .lt-grade');
+    for (var gi = 0; gi < grades.length; gi++) {
+      grades[gi].textContent = isEN() ? grades[gi].getAttribute('data-en') : grades[gi].getAttribute('data-zh');
+    }
+    var names = document.querySelectorAll('.lab-tab .lt-name');
+    for (var i = 0; i < names.length; i++) {
+      names[i].textContent = isEN() ? names[i].getAttribute('data-en') : names[i].getAttribute('data-zh');
+    }
+  }
+
+  function renderPresets(list){
+    var row = document.getElementById('presetRow');
+    if (!list || !list.length) {
+      row.style.display = 'none';
+      row.innerHTML = '';
+      return;
+    }
+    row.style.display = 'flex';
+    row.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      (function(idx){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'preset-btn' + (idx === activePreset ? ' active' : '');
+        var item = list[idx];
+        b.textContent = item.label || (isEN() ? item.labelEn : item.labelZh);
+        b.onclick = function(){
+          activePreset = idx;
+          mountLab();
+        };
+        row.appendChild(b);
+      })(i);
+    }
+  }
+
+  function mountLab(){
+    var meta = LABS[activeLab];
+    var mount = document.getElementById('labMount');
+    var cel = document.getElementById('celebrateBar');
+    cel.classList.remove('show');
+    document.getElementById('stageTitle').textContent = isEN() ? meta.titleEn : meta.titleZh;
+    document.getElementById('stageDesc').textContent = isEN() ? meta.descEn : meta.descZh;
+    document.getElementById('pedagogyNote').innerHTML = isEN() ? meta.noteEn : meta.noteZh;
+    var ws = document.getElementById('stageWsLink');
+    ws.href = meta.wsHref;
+    ws.textContent = isEN() ? meta.wsEn : meta.wsZh;
+
+    // Fresh isolated inner container prevents class & event-listener bleed across engines.
+    mount.innerHTML = '';
+    var box = document.createElement('div');
+    box.className = 'lab-stage';
+    mount.appendChild(box);
+
+    if (activeLab === 'bakery') {
+      if (activePreset >= BAKERY_PRESETS.length) activePreset = 0;
+      renderPresets(BAKERY_PRESETS);
+      var bp = BAKERY_PRESETS[activePreset];
+      if (window.MathCommonDenomBuilder) {
+        MathCommonDenomBuilder.mount({
+          root: box,
+          aNum: bp.aNum, aDen: bp.aDen, bNum: bp.bNum, bDen: bp.bDen, op: bp.op,
+          ctxTc: bp.ctxTc, ctxSc: bp.ctxTc, ctxEn: bp.ctxEn,
+          eventKey: 'web_demo_bakery',
+          onDone: function(){ window.__onDemoLabMastered(); }
+        });
+      }
+    } else if (activeLab === 'balance') {
+      if (activePreset >= BALANCE_PRESETS.length) activePreset = 0;
+      renderPresets(BALANCE_PRESETS);
+      var eq = BALANCE_PRESETS[activePreset];
+      if (window.MathBalanceScale && MathBalanceScale.renderSolver) {
+        var bCfg = { leftX: eq.leftX, leftC: eq.leftC, rightX: 0, rightC: eq.rightC, eventKey: 'web_demo_balance' };
+        if (eq.expandN) { bCfg.expandN = eq.expandN; bCfg.expandC = eq.expandC || 0; }
+        if (eq.leftXGroups) { bCfg.leftXGroups = eq.leftXGroups; bCfg.combineOp = eq.combineOp || '+'; }
+        MathBalanceScale.renderSolver(box, bCfg);
+      }
+    } else if (activeLab === 'wall') {
+      renderPresets(null);
+      box.addEventListener('web_demo_wall', function(ev){
+        if (ev && ev.detail && (ev.detail.type === 'complete' || ev.detail.done)) window.__onDemoLabMastered();
+      });
+      if (window.MathFracWallLab) {
+        MathFracWallLab.mount({
+          root: box,
+          eventKey: 'web_demo_wall',
+          compact: false
+        });
+      }
+    } else if (activeLab === 'percent') {
+      if (activePreset >= PERCENT_PRESETS.length) activePreset = 0;
+      renderPresets(PERCENT_PRESETS);
+      var pp = PERCENT_PRESETS[activePreset];
+      box.addEventListener('web_demo_percent', function(ev){
+        if (ev && ev.detail && (ev.detail.type === 'correct' || ev.detail.type === 'complete')) window.__onDemoLabMastered();
+      });
+      if (window.MathPercentGridLab) {
+        MathPercentGridLab.mount({
+          root: box,
+          mode: pp.mode,
+          eventKey: 'web_demo_percent',
+          skillId: '6N3'
+        });
+      }
+    }
+  }
+
+  var tabs = document.querySelectorAll('.lab-tab');
+  for (var ti = 0; ti < tabs.length; ti++) {
+    tabs[ti].onclick = function(){
+      for (var k = 0; k < tabs.length; k++) tabs[k].classList.remove('active');
+      this.classList.add('active');
+      activeLab = this.getAttribute('data-lab');
+      activePreset = 0;
+      mountLab();
+    };
+  }
+
+  document.getElementById('btnLabLang').onclick = function(){
+    var next = isEN() ? 'tc' : 'en';
+    try { localStorage.setItem('lang', next); } catch(e){}
+    if (window.HKCi18n && HKCi18n.setLang) HKCi18n.setLang(next);
+    syncChrome();
+    mountLab();
+  };
+
+  // Ensure default TC on fresh visitor unless EN stored
+  try {
+    var cur = localStorage.getItem('lang');
+    if (cur !== 'en' && window.HKCi18n && HKCi18n.setLang) HKCi18n.setLang('tc');
+  } catch(e){}
+  syncChrome();
+  mountLab();
+})();
+</script>
+</body>
+</html>
