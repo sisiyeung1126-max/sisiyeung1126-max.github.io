@@ -30,7 +30,7 @@ window.MathFracWallLab = (function () {
     var css = document.createElement('style');
     css.id = 'mathFracWallLabCSS';
     css.textContent =
-      '.mfw-mount{--brand:#e65100;--ok:#2e7d32;--wait:#ef6c00;--ink:#4a2800;--whole:' + WHOLE_PX + 'px;margin:12px 0;padding:13px;border-radius:16px;background:linear-gradient(160deg,rgba(255,179,0,.12),rgba(230,81,0,.07));border:1.5px solid rgba(230,81,0,.28)}' +
+      '.mfw-mount{display:block;width:100%;box-sizing:border-box;--brand:#e65100;--ok:#2e7d32;--wait:#ef6c00;--ink:#4a2800;--whole:' + WHOLE_PX + 'px;margin:12px 0;padding:13px;border-radius:16px;background:linear-gradient(160deg,rgba(255,179,0,.12),rgba(230,81,0,.07));border:1.5px solid rgba(230,81,0,.28)}' +
       '.mfw-mount.compact{padding:8px;margin:8px 0}' +
       '.mfw-title{font-weight:900;color:var(--ink);margin-bottom:5px;font-size:.96rem}' +
       '.mfw-mount.compact .mfw-title{font-size:.88rem;margin-bottom:4px}' +
@@ -119,7 +119,7 @@ window.MathFracWallLab = (function () {
     root.setAttribute('data-testid', opts.testId || 'frac-wall-lab');
 
     var HINT_ZH = '① 點「塗一格」塗出左邊一半 → ② 按「×2」或「×3」，看格子變密後長度有沒有變！';
-    var HINT_SC = '① 点「涂一格」涂出左边一半 → ② 按「×2」或「×3」，看格子变密后长度有没有变！';
+    var HINT_SC = '① 点“涂一格”涂出左边一半 → ② 按“×2”或“×3”，看格子变密后长度有没有变！';
     var HINT_EN = '1. Tap "Shade one" to fill half → 2. Tap "×2" or "×3" and watch the length stay identical!';
 
     root.innerHTML =
@@ -238,7 +238,7 @@ window.MathFracWallLab = (function () {
         '<div class="mfw-row-wrap">' +
           '<div class="mfw-row-cap"><span>' + (layers.length ?
             t('這一層（格子變密）', '这一层（格子变密）', 'This layer (more cuts)') :
-            t('這一層（點方格或按「塗一格」）', '这一层（点方格或按「涂一格」）', 'This layer (tap cells or Shade one)')) + '</span>' +
+            t('這一層（點方格或按「塗一格」）', '这一层（点方格或按“涂一格”）', 'This layer (tap cells or Shade one)')) + '</span>' +
             '<span class="mfw-frac-tag">' + n + '/' + d + '</span></div>' +
           '<div class="mfw-wall live" data-mfw="wall" role="group" aria-label="' + t('等值分數牆', '等值分数墙', 'Equivalent fraction wall') + '">' +
             cells(n, d, true) +
@@ -258,25 +258,25 @@ window.MathFracWallLab = (function () {
         var curStr = n + '/' + d;
         if (!eqParts.length || eqParts[eqParts.length - 1] !== curStr) eqParts.push(curStr);
         var moreHint = d * 2 <= MAX_DEN
-          ? t('再按一次「×2 切細」看看還會變成幾分之幾！', '再按一次「×2 切细」看看还会变成几分之几！', 'Tap "×2 cuts" again to see another equivalent fraction!')
+          ? t('再按一次「×2 切細」看看還會變成幾分之幾！', '再按一次“×2 切细”看看还会变成几分之几！', 'Tap "×2 cuts" again to see another equivalent fraction!')
           : t('格子變密了，但塗色總長度完全一樣！', '格子变密了，但涂色总长度完全一样！', 'More cuts, exact same shaded length!');
         ribbonEl.className = 'mfw-eq-ribbon ok';
         ribbonEl.innerHTML =
-          '<div class="mfw-eq-chain">✨ ' + eqParts.join(' ＝ ') + '</div>' +
+          '<div class="mfw-eq-chain">✨ ' + eqParts.join(t(' ＝ ', ' ＝ ', ' = ')) + '</div>' +
           '<div>' + moreHint + '</div>';
       } else if (st.halfOk) {
         ribbonEl.className = 'mfw-eq-ribbon';
         ribbonEl.innerHTML =
           '<div class="mfw-eq-chain">' + n + '/' + d + '</div>' +
-          '<div>' + t('已塗出一半！現在按「×2 切細」或「×3 切細」看看 →', '已涂出一半！现在按「×2 切细」或「×3 切细」看看 →', 'Half shaded! Now tap "×2 cuts" or "×3 cuts" →') + '</div>';
+          '<div>' + t('已塗出一半！現在按「×2 切細」或「×3 切細」看看 →', '已涂出一半！现在按“×2 切细”或“×3 切细”看看 →', 'Half shaded! Now tap "×2 cuts" or "×3 cuts" →') + '</div>';
       } else if (n === 0) {
         ribbonEl.className = 'mfw-eq-ribbon';
-        ribbonEl.innerHTML = t('先點「塗一格」，把左邊塗到中間紅虛線（1/2）', '先点「涂一格」，把左边涂到中间红虚线（1/2）', 'Tap "Shade one" to fill up to the red dashed half line (1/2)');
+        ribbonEl.innerHTML = t('先點「塗一格」，把左邊塗到中間紅虛線（1/2）', '先点“涂一格”，把左边涂到中间红虚线（1/2）', 'Tap "Shade one" to fill up to the red dashed half line (1/2)');
       } else {
         ribbonEl.className = 'mfw-eq-ribbon';
         ribbonEl.innerHTML =
           '<div class="mfw-eq-chain">' + n + '/' + d + '</div>' +
-          '<div>' + t('還沒對齊中間紅虛線，再試按「塗一格」或「清一格」', '还没对齐中间红虚线，再试按「涂一格」或「清一格」', 'Not on the red half line yet — adjust with Shade / Clear') + '</div>';
+          '<div>' + t('還沒對齊中間紅虛線，再試按「塗一格」或「清一格」', '还没对齐中间红虚线，再试按“涂一格”或“清一格”', 'Not on the red half line yet — adjust with Shade / Clear') + '</div>';
       }
     }
 
@@ -443,10 +443,27 @@ window.MathFracWallLab = (function () {
       fire(root, eventKey, { type: 'reset' });
     });
 
+    function relocalize() {
+      var ti = root.querySelector('.mfw-title');
+      var hi = root.querySelector('.mfw-hint');
+      if (ti) ti.textContent = t('等值分數牆：切更密，一樣長！', '等值分数墙：切更密，一样长！', 'Equivalent fraction wall: more cuts, same length!');
+      if (hi) hi.textContent = t(HINT_ZH, HINT_SC, HINT_EN);
+      plusBtn.textContent = t('塗一格', '涂一格', 'Shade one');
+      minusBtn.textContent = t('清一格', '清一格', 'Clear one');
+      x2Btn.textContent = t('×2 切細', '×2 切细', '×2 cuts');
+      x3Btn.textContent = t('×3 切細', '×3 切细', '×3 cuts');
+      resetBtn.textContent = t('重新開始', '重新开始', 'Start again');
+      beadEl.setAttribute('aria-label', t('拖珠子對齊格子', '拖珠子对齐格子', 'Drag the bead to snap to a tick'));
+      render();
+    }
+    if (window.MathLanternPaneCore && MathLanternPaneCore.bindRelocalize) {
+      MathLanternPaneCore.bindRelocalize(root, '_mfwLangFn', relocalize);
+    }
+
     render();
     fire(root, eventKey, { type: 'mount' });
 
-    return { reset: function () { resetBtn.click(); }, el: root, constructComplete: constructComplete };
+    return { reset: function () { resetBtn.click(); }, el: root, constructComplete: constructComplete, relocalize: relocalize };
   }
 
   return { mount: mount, injectCSS: injectCSS };
