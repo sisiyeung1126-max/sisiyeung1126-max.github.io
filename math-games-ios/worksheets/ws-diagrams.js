@@ -826,6 +826,89 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 200 166" role="img" aria-label="Quadrilateral"><polygon points="' + pStr(vs) + '" fill="#e0f2fe" stroke="#143a57" stroke-width="2.6" stroke-linejoin="round"/>' + ex + '</svg>';
   }
 
+  function renderBalanceScale(props, lang) {
+    var vn = String(props.varName || 'x');
+    if (props.eqDivMode) {
+      var d = Math.max(2, Math.min(12, Number(props.divBy) || 2));
+      var c = Number(props.constVal) || 0;
+      var rhs = Number(props.rhs) || 0;
+      var showN = Math.min(d, 6), cellW = 34, barW = showN * cellW, bx0 = (320 - barW) / 2;
+      var s = '<svg class="ws-svg" viewBox="0 0 320 116" role="img" aria-label="Equal-share bar model">';
+      var hdr = lang === 'en' ? ('Whole ' + vn + ' split into ' + d + ' equal parts')
+        : (lang === 'sc' ? ('整条 ' + vn + ' 平均分成 ' + d + ' 份') : ('整條 ' + vn + ' 平均分成 ' + d + ' 份'));
+      s += '<text x="160" y="16" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0d47a1">' + esc(hdr) + '</text>';
+      s += '<rect x="' + bx0 + '" y="24" width="' + barW + '" height="30" rx="6" fill="#e3f2fd" stroke="#0d47a1" stroke-width="2"/>';
+      for (var i = 0; i < showN; i++) {
+        var cx = bx0 + i * cellW;
+        if (i === 0) s += '<rect x="' + (cx + 1) + '" y="25" width="' + (cellW - 2) + '" height="28" rx="5" fill="#1976d2"/>';
+        if (i > 0) s += '<line x1="' + cx + '" y1="25" x2="' + cx + '" y2="53" stroke="#64b5f6" stroke-width="1.6" stroke-dasharray="3 2"/>';
+        var lbl = i === 0 ? (vn + '÷' + d) : (i === showN - 1 && d > 6 ? '…' + d : '');
+        if (lbl) s += '<text x="' + (cx + cellW / 2) + '" y="43" text-anchor="middle" font-size="11" font-weight="900" fill="' + (i === 0 ? '#fff' : '#0d47a1') + '">' + esc(lbl) + '</text>';
+      }
+      var eqStr = (vn + ' ÷ ' + d) + (c > 0 ? ' + ' + c : (c < 0 ? ' − ' + (-c) : ''));
+      eqStr = props.rhsLeft ? (rhs + ' = ' + eqStr) : (eqStr + ' = ' + rhs);
+      s += '<rect x="74" y="68" width="172" height="32" rx="10" fill="#f8fafc" stroke="#90caf9" stroke-width="1.6"/>';
+      s += '<text x="160" y="89" text-anchor="middle" font-size="14" font-weight="900" fill="#143a57">' + esc(eqStr) + '</text></svg>';
+      return s;
+    }
+    var lx = Number(props.leftX) || 0, lc = Number(props.leftC) || 0;
+    var rx = Number(props.rightX) || 0, rc = Number(props.rightC) || 0;
+    if (lx === 1 && lc === 0 && rx === 0 && rc === 0) return '';
+    function panItems(xn, cn) {
+      var arr = [], k;
+      for (k = 0; k < Math.min(xn, 9); k++) arr.push({ t: 'x' });
+      if (cn > 14) {
+        for (k = 0; k < Math.floor(cn / 10); k++) arr.push({ t: '10' });
+        for (k = 0; k < (cn % 10); k++) arr.push({ t: '1' });
+      } else if (cn > 0) {
+        for (k = 0; k < cn; k++) arr.push({ t: '1' });
+      } else if (cn < 0) {
+        var hl = -cn;
+        if (hl > 8) {
+          for (k = 0; k < Math.floor(hl / 10); k++) arr.push({ t: 'h10' });
+          for (k = 0; k < (hl % 10); k++) arr.push({ t: 'h' });
+        } else {
+          for (k = 0; k < hl; k++) arr.push({ t: 'h' });
+        }
+      }
+      return arr;
+    }
+    var lL = panItems(lx, lc), rL = panItems(rx, rc);
+    var rows = Math.max(1, Math.ceil(lL.length / 5), Math.ceil(rL.length / 5));
+    var BY = 24, pY = Math.max(88, BY + 18 + 28 + (rows - 1) * 20), bY = pY + 34, H = bY + 12;
+    function drawPan(cx, list) {
+      var g = '<line x1="' + cx + '" y1="' + BY + '" x2="' + cx + '" y2="' + (pY - 9) + '" stroke="#546e7a" stroke-width="2.2"/>' +
+        '<ellipse cx="' + cx + '" cy="' + pY + '" rx="62" ry="9" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>';
+      for (var i = 0; i < list.length; i++) {
+        var r = Math.floor(i / 5), c2 = i % 5, rc2 = Math.min(5, list.length - r * 5);
+        var bx = cx - (rc2 * 22) / 2 + c2 * 22 + 1, by = pY - 26 - r * 20, it = list[i];
+        if (it.t === 'x') {
+          g += '<rect x="' + bx + '" y="' + by + '" width="18" height="17" rx="4" fill="#1976d2" stroke="#0d47a1" stroke-width="1.4"/>' +
+            '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">' + esc(vn) + '</text>';
+        } else if (it.t === '10') {
+          g += '<rect x="' + (bx - 1) + '" y="' + by + '" width="20" height="17" rx="4" fill="#fbbf24" stroke="#d97706" stroke-width="1.4"/>' +
+            '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#143a57">10</text>';
+        } else if (it.t === 'h10') {
+          g += '<rect x="' + (bx - 1) + '" y="' + by + '" width="20" height="17" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="3 2"/>' +
+            '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#1d4ed8">−10</text>';
+        } else if (it.t === 'h') {
+          g += '<circle cx="' + (bx + 9) + '" cy="' + (by + 8.5) + '" r="8.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="3 2"/>' +
+            '<text x="' + (bx + 9) + '" y="' + (by + 12) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#1d4ed8">−</text>';
+        } else {
+          g += '<circle cx="' + (bx + 9) + '" cy="' + (by + 8.5) + '" r="8.5" fill="#fde68a" stroke="#d97706" stroke-width="1.4"/>' +
+            '<text x="' + (bx + 9) + '" y="' + (by + 12) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="#143a57">1</text>';
+        }
+      }
+      return g;
+    }
+    return '<svg class="ws-svg" viewBox="0 0 300 ' + H + '" role="img" aria-label="Balance scale">' +
+      '<line x1="36" y1="' + BY + '" x2="264" y2="' + BY + '" stroke="#143a57" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="150" cy="' + BY + '" r="5" fill="#143a57"/>' +
+      '<polygon points="150,' + BY + ' 135,' + bY + ' 165,' + bY + '" fill="#94a3b8" stroke="#143a57" stroke-width="1.8"/>' +
+      '<rect x="116" y="' + bY + '" width="68" height="7" rx="3" fill="#143a57"/>' +
+      drawPan(78, lL) + drawPan(222, rL) + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -843,6 +926,7 @@
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
       if (type === 'quad_id') return renderQuadId(props, lang);
+      if (type === 'balance_scale') return renderBalanceScale(props, lang);
     } catch (e) {
       return '';
     }

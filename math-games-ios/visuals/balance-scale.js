@@ -57,6 +57,11 @@ var MathBalanceScale = (function(){
       '.mbs-share{min-width:26px;height:26px;padding:0 5px;border-radius:6px;border:1.5px solid #5c6bc0;background:#e8eaf6;color:#1a237e;font-weight:900;font-size:.82rem;display:inline-flex;align-items:center;justify-content:center}' +
       '.mbs-eval-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:#e8eaf6;border:1.5px solid #7986cb;color:#1a237e;font-weight:900;font-size:.88rem;font-variant-numeric:tabular-nums}' +
       '.mbs-expr-note{font-size:.8rem;font-weight:800;color:#334e68;line-height:1.35}' +
+      '.mbs-div-bar{display:inline-flex;align-items:stretch;border:2px solid #0d47a1;border-radius:9px;overflow:hidden;background:#e3f2fd}' +
+      '.mbs-div-cell{min-width:26px;height:30px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:.82rem;color:#0d47a1;border-right:1.5px dashed #64b5f6}' +
+      '.mbs-div-cell:last-child{border-right:none}' +
+      '.mbs-div-cell.pick{background:#1976d2;color:#fff}' +
+      '.mbs-div-brace{font-size:.76rem;font-weight:900;color:#0d47a1;margin-bottom:2px}' +
       '@media(prefers-reduced-motion:reduce){.mbs-one.is-lift,.mbs-x.is-lift{opacity:.4}.mbs-svg.mbs-tilt{animation:none}}';
     document.head.appendChild(css);
   }
@@ -85,7 +90,7 @@ var MathBalanceScale = (function(){
       } else if (it.t === 'x') {
         g += '<g class="' + cls + '" data-kind="x" data-pan="' + (view.pan || '') + '">' +
           '<rect x="' + bx + '" y="' + by + '" width="18" height="18" rx="4" fill="' + (it.g === 1 ? '#5e35b1' : '#1976d2') + '" stroke="' + (it.g === 1 ? '#311b92' : '#0d47a1') + '" stroke-width="1.5"/>' +
-          svT(bx + 9, by + 13, 'x', '#fff') + '</g>';
+          svT(bx + 9, by + 13, view.varName || 'x', '#fff') + '</g>';
       } else if (it.t === 'hole' || it.t === 'hole10') {
         g += '<g class="mbs-hole" data-kind="hole">';
         g += it.t === 'hole10'
@@ -192,21 +197,23 @@ var MathBalanceScale = (function(){
     return g;
   }
 
-  function sideStr(x, c){
-    var xp = x > 0 ? ((x === 1 ? '' : String(x)) + 'x') : '';
+  function sideStr(x, c, v){
+    var vn = v || 'x';
+    var xp = x > 0 ? ((x === 1 ? '' : String(x)) + vn) : '';
     if (c > 0) return xp ? (xp + ' + ' + c) : String(c);
     if (c < 0) return xp ? (xp + ' − ' + (-c)) : String(c);
     return xp || '0';
   }
 
-  function eqStr(lx, lc, rx, rc, groups, op, expandN, expandC){
+  function eqStr(lx, lc, rx, rc, groups, op, expandN, expandC, v){
+    var vn = v || 'x';
     if ((expandN || 0) >= 2) {
-      return expandN + '(x' + (expandC > 0 ? ' + ' + expandC : (expandC < 0 ? ' − ' + (-expandC) : '')) + ') = ' + sideStr(rx, rc);
+      return expandN + '(' + vn + (expandC > 0 ? ' + ' + expandC : (expandC < 0 ? ' − ' + (-expandC) : '')) + ') = ' + sideStr(rx, rc, vn);
     }
     if (groups && groups.length >= 2) {
-      return (groups[0] === 1 ? 'x' : groups[0] + 'x') + ' ' + (op || '+') + ' ' + (groups[1] === 1 ? 'x' : groups[1] + 'x') + ' = ' + sideStr(rx, rc);
+      return (groups[0] === 1 ? vn : groups[0] + vn) + ' ' + (op || '+') + ' ' + (groups[1] === 1 ? vn : groups[1] + vn) + ' = ' + sideStr(rx, rc, vn);
     }
-    return sideStr(lx, lc) + ' = ' + sideStr(rx, rc);
+    return sideStr(lx, lc, vn) + ' = ' + sideStr(rx, rc, vn);
   }
 
   function effectiveLeftX(cfg){
@@ -250,7 +257,7 @@ var MathBalanceScale = (function(){
   function buildSVG(lx, lc, rx, rc, groups, op, view){
     view = view || {};
     var exp = (view.expandN || 0) >= 2, spl = (view.splitN || 0) >= 2, cmp = !!view.compactTens;
-    var rL = items(rx, rc, view.liftOnes, cmp), lPr = (groups && groups.length >= 2) ? 6 : 5;
+    var rL = itemsWithHoles(rx, rc, view.liftOnes, cmp), lPr = (groups && groups.length >= 2) ? 6 : 5;
     var lL = (groups && groups.length >= 2) ? itemsGrouped(groups, op, lc > 0 ? lc : 0) : itemsWithHoles(lx, lc, view.liftOnes, cmp);
     var pY = 104;
     if (exp) pY = Math.max(118, BY + 16 + Math.max((view.expandN | 0) * 26 + 15, (calcRows(rL, 5) - 1) * 21 + 32));
@@ -264,9 +271,9 @@ var MathBalanceScale = (function(){
       '<circle cx="150" cy="' + BY + '" r="6" fill="#143a57"/>' +
       '<polygon points="150,' + BY + ' 133,' + bY + ' 167,' + bY + '" fill="#78909c" stroke="#143a57" stroke-width="2"/>' +
       '<rect x="112" y="' + bY + '" width="76" height="8" rx="3" fill="#143a57"/>';
-    if (exp) svg += panParen(LCX, pY, view.expandN, view.expandC) + pan(RCX, pY, rL, { pan: 'R' });
+    if (exp) svg += panParen(LCX, pY, view.expandN, view.expandC) + pan(RCX, pY, rL, { pan: 'R', varName: view.varName });
     else if (spl) svg += panSplit(LCX, pY, lx, lc, view.splitN) + panSplit(RCX, pY, rx, rc, view.splitN);
-    else svg += pan(LCX, pY, lL, { pan: 'L', perRow: lPr }) + pan(RCX, pY, rL, { pan: 'R' });
+    else svg += pan(LCX, pY, lL, { pan: 'L', perRow: lPr, varName: view.varName }) + pan(RCX, pY, rL, { pan: 'R', varName: view.varName });
     return svg + '</svg>';
   }
 
@@ -373,20 +380,61 @@ var MathBalanceScale = (function(){
     if (w) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', ariaTxt); }
   }
 
+  function renderEqDivModel(container, config){
+    var v = String(config.varName || 'x');
+    var d = Math.max(2, Math.min(12, n0(config.divBy) || 2));
+    var c = n0(config.constVal);
+    var rhs = n0(config.rhs);
+    var showCells = Math.min(d, 6), cells = '', i;
+    for (i = 0; i < showCells; i++) {
+      var lbl = i === 0 ? (v + '÷' + d) : (i === showCells - 1 && d > 6 ? '…' + d : '');
+      cells += '<span class="mbs-div-cell' + (i === 0 ? ' pick' : '') + '">' + escH(lbl) + '</span>';
+    }
+    var bar = '<div style="display:inline-flex;flex-direction:column;align-items:center">' +
+      '<div class="mbs-div-brace">' + t('整條 ' + v + ' 平均分成 ' + d + ' 份', '整条 ' + v + ' 平均分成 ' + d + ' 份', 'Whole ' + v + ' split into ' + d + ' equal parts') + '</div>' +
+      '<div class="mbs-div-bar">' + cells + '</div></div>';
+    var termHtml = '<span class="mbs-box">' + escH(v) + ' ÷ ' + d + '</span>';
+    if (c > 0) termHtml += '<span class="mbs-op">+</span><span class="mbs-chip">+' + c + '</span>';
+    else if (c < 0) termHtml += '<span class="mbs-op">−</span><span class="mbs-chip sub">−' + (-c) + '</span>';
+    var eqRow = config.rhsLeft
+      ? ('<span class="mbs-chip total">' + rhs + '</span><span class="mbs-op">=</span>' + termHtml)
+      : (termHtml + '<span class="mbs-op">=</span><span class="mbs-chip total">' + rhs + '</span>');
+    var eqText = (v + ' ÷ ' + d) + (c > 0 ? ' + ' + c : (c < 0 ? ' − ' + (-c) : ''));
+    eqText = config.rhsLeft ? (rhs + ' = ' + eqText) : (eqText + ' = ' + rhs);
+    var note = c !== 0
+      ? t('先處理 ' + (c > 0 ? '+ ' + c : '− ' + (-c)) + '，再乘以 ' + d + ' 求整條 ' + v, '先处理 ' + (c > 0 ? '+ ' + c : '− ' + (-c)) + '，再乘以 ' + d + ' 求整条 ' + v, 'Undo ' + (c > 0 ? '+ ' + c : '− ' + (-c)) + ' first, then × ' + d + ' to find whole ' + v)
+      : t('1 份是 ' + rhs + '，整條 ' + v + ' 有 ' + d + ' 等份', '1 份是 ' + rhs + '，整条 ' + v + ' 有 ' + d + ' 等份', '1 share is ' + rhs + '; whole ' + v + ' has ' + d + ' equal parts');
+    container.innerHTML = '<div class="mbs-wrap"><div class="mbs-expr-card" data-eq-div-model="1">' +
+      bar + '<div class="mbs-expr-row" style="margin-top:4px">' + eqRow + '</div>' +
+      (config.hideLabel ? '' : '<div class="mbs-eq">' + escH(eqText) + '</div>') +
+      '<div class="mbs-expr-note">' + note + '</div></div></div>';
+    var w = container.querySelector('.mbs-wrap');
+    if (w) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', t('等分條形方程圖示 ', '等分条形方程图示 ', 'Equal-share bar model for ') + eqText); }
+  }
+
   function render(container, config){
     injectCSS();
     if (!container) return;
     config = config || {};
+    if (config.eqDivMode) {
+      renderEqDivModel(container, config);
+      return;
+    }
     if (config.exprMode === 'expr' || config.exprMode === 'eval') {
       renderExprModel(container, config);
       return;
     }
     var groups = config.leftXGroups, op = config.combineOp || '+';
     var eN = (config.expandN || 0) >= 2 ? (config.expandN | 0) : 0, eC = n0(config.expandC);
+    var vn = String(config.varName || 'x');
     var lx = effectiveLeftX(config), lc = n0(config.leftC), rx = n0(config.rightX), rc = n0(config.rightC);
-    var eq = eqStr(lx, lc, rx, rc, groups, op, eN, eC);
+    if (!eN && !(groups && groups.length >= 2) && lx === 1 && lc === 0 && rx === 0 && rc === 0) {
+      container.innerHTML = '';
+      return;
+    }
+    var eq = eqStr(lx, lc, rx, rc, groups, op, eN, eC, vn);
     var hint = (groups && groups.length >= 2) ? '<div class="mbs-combine-hint">' + t('先合併同類項，再除係數', '先合并同类项，再除系数', 'Combine like terms first, then divide by the coefficient') + '</div>' : '';
-    container.innerHTML = '<div class="mbs-wrap">' + buildSVG(lx, lc, rx, rc, groups, op, { expandN: eN, expandC: eC, compactTens: true }) + (config.hideLabel ? '' : '<div class="mbs-eq">' + eq + '</div>') + hint + '</div>';
+    container.innerHTML = '<div class="mbs-wrap">' + buildSVG(lx, lc, rx, rc, groups, op, { expandN: eN, expandC: eC, compactTens: true, varName: vn }) + (config.hideLabel ? '' : '<div class="mbs-eq">' + eq + '</div>') + hint + '</div>';
     var w = container.querySelector('.mbs-wrap');
     if (w) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', t('平衡天平表示等式 ', '平衡天平表示等式 ', 'Balanced scale showing equation ') + eq); }
   }
