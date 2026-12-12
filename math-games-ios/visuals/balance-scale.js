@@ -44,6 +44,19 @@ var MathBalanceScale = (function(){
       '.mbs-check{margin-top:8px;font-size:.88rem;font-weight:800;color:#2e7d32}' +
       '.mbs-one.is-lift,.mbs-x.is-lift{opacity:.28}.mbs-one{cursor:pointer;pointer-events:all}.mbs-one circle,.mbs-one text{pointer-events:none}' +
       '.mbs-hint-bad{color:#c62828;font-weight:800;font-size:.84rem;margin:4px 0}' +
+      '.mbs-expr-card{display:inline-flex;flex-direction:column;align-items:center;gap:6px;max-width:320px;width:100%;margin:0 auto;padding:10px 12px;border-radius:14px;background:linear-gradient(155deg,#eef3ff,#fffaf0);border:1.5px solid #9fa8da;box-sizing:border-box}' +
+      '.mbs-expr-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}' +
+      '.mbs-box{min-width:34px;height:34px;padding:0 6px;border-radius:8px;background:linear-gradient(160deg,#42a5f5,#1976d2);border:2px solid #0d47a1;color:#fff;font-weight:900;font-size:1rem;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}' +
+      '.mbs-box.open{background:#e8f5e9;border-color:#2e7d32;color:#1b5e20}' +
+      '.mbs-box.take{background:#eef7fd;border-style:dashed;border-color:#1565c0;color:#1565c0}' +
+      '.mbs-chip{min-width:32px;height:32px;padding:0 9px;border-radius:999px;background:#ffd54f;border:2px solid #ef6c00;color:#143a57;font-weight:900;font-size:.94rem;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}' +
+      '.mbs-chip.sub{background:#eef7fd;border-style:dashed;border-color:#1565c0;color:#1565c0}' +
+      '.mbs-chip.total{background:#fff3e0;border-color:#e65100;color:#bf360c}' +
+      '.mbs-op{font-weight:900;font-size:1.05rem;color:#3949ab;padding:0 2px}' +
+      '.mbs-split{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:10px;border:1.8px dashed #1565c0;background:#f7fbff}' +
+      '.mbs-share{min-width:26px;height:26px;padding:0 5px;border-radius:6px;border:1.5px solid #5c6bc0;background:#e8eaf6;color:#1a237e;font-weight:900;font-size:.82rem;display:inline-flex;align-items:center;justify-content:center}' +
+      '.mbs-eval-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:#e8eaf6;border:1.5px solid #7986cb;color:#1a237e;font-weight:900;font-size:.88rem;font-variant-numeric:tabular-nums}' +
+      '.mbs-expr-note{font-size:.8rem;font-weight:800;color:#334e68;line-height:1.35}' +
       '@media(prefers-reduced-motion:reduce){.mbs-one.is-lift,.mbs-x.is-lift{opacity:.4}.mbs-svg.mbs-tilt{animation:none}}';
     document.head.appendChild(css);
   }
@@ -257,10 +270,117 @@ var MathBalanceScale = (function(){
     return svg + '</svg>';
   }
 
+  function escH(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function exprLabel(v, coef, c, divBy, revSub, revDiv){
+    if (revDiv && c) return c + '/' + v;
+    if (divBy && divBy >= 2) {
+      var base = v + '/' + divBy;
+      if (c > 0) return base + ' + ' + c;
+      if (c < 0) return base + ' − ' + (-c);
+      return base;
+    }
+    var term = coef > 0 ? ((coef === 1 ? '' : String(coef)) + v) : '';
+    if (revSub) return c + (term ? (' − ' + term) : '');
+    if (c > 0) return term ? (term + ' + ' + c) : String(c);
+    if (c < 0) return term ? (term + ' − ' + (-c)) : String(c);
+    return term || '0';
+  }
+
+  function renderExprModel(container, config){
+    var mode = config.exprMode;
+    var v = String(config.varName || 'x');
+    var coef = config.coef != null ? n0(config.coef) : (config.leftX != null ? n0(config.leftX) : 1);
+    var c = config.constVal != null ? n0(config.constVal) : n0(config.leftC);
+    var divBy = n0(config.divBy);
+    var revSub = !!config.reverseSub;
+    var revDiv = !!config.reverseDiv;
+    var hide = !!config.hideLabel;
+    var hideExpr = !!config.hideExpr;
+    var isEval = mode === 'eval';
+    var evVal = config.evalVal != null ? config.evalVal : '';
+    var evAns = config.evalAns != null ? config.evalAns : '';
+    var exprTxt = config.exprText || exprLabel(v, coef, c, divBy, revSub, revDiv);
+    var row = '', i;
+    var showBoxes = Math.min(Math.max(0, coef), 6);
+
+    function boxEl(opened, take){
+      var cls = 'mbs-box' + (opened ? ' open' : '') + (take ? ' take' : '');
+      var txt = opened ? escH(evVal) : escH(v);
+      return '<span class="' + cls + '">' + txt + '</span>';
+    }
+
+    if (revDiv && c) {
+      row += '<span class="mbs-chip total">' + escH(c) + '</span>' +
+        '<span class="mbs-op">÷</span>' +
+        '<span class="mbs-split">' + boxEl(isEval && !hide, false) +
+        '<span class="mbs-expr-note">' + t('份', '份', 'parts') + '</span></span>';
+    } else if (divBy >= 2) {
+      var openedDiv = isEval && !hide;
+      row += '<span class="mbs-split">' + boxEl(openedDiv, false) + '<span class="mbs-op">÷ ' + divBy + ' →</span>';
+      var showShares = Math.min(divBy, 5);
+      for (i = 0; i < showShares; i++) row += '<span class="mbs-share">' + (i === 0 ? '1' : '') + '</span>';
+      if (divBy > 5) row += '<span class="mbs-expr-note">…' + divBy + '</span>';
+      row += '</span>';
+      if (c > 0) row += '<span class="mbs-op">+</span><span class="mbs-chip">+' + c + '</span>';
+      else if (c < 0) row += '<span class="mbs-op">−</span><span class="mbs-chip sub">−' + (-c) + '</span>';
+    } else if (revSub) {
+      var openedRev = isEval && !hide;
+      row += '<span class="mbs-chip total">' + escH(c) + '</span><span class="mbs-op">−</span>';
+      if (coef <= 6) {
+        for (i = 0; i < showBoxes; i++) row += boxEl(openedRev, !openedRev);
+      } else {
+        row += boxEl(openedRev, !openedRev) + '<span class="mbs-op">× ' + coef + '</span>';
+      }
+    } else {
+      var opened = isEval && !hide;
+      if (coef > 0) {
+        if (coef <= 6) {
+          for (i = 0; i < showBoxes; i++) row += boxEl(opened, false);
+        } else {
+          row += boxEl(opened, false) + '<span class="mbs-op">× ' + coef + '</span>';
+        }
+      }
+      if (c > 0) row += (coef > 0 ? '<span class="mbs-op">+</span>' : '') + '<span class="mbs-chip">+' + c + '</span>';
+      else if (c < 0) row += '<span class="mbs-op">−</span><span class="mbs-chip sub">−' + (-c) + '</span>';
+    }
+
+    var badge = '', eqHtml = '', noteHtml = '', ariaTxt = '';
+    if (isEval) {
+      if (hide) {
+        badge = '<div class="mbs-eval-tag">' + escH(v) + ' = ' + escH(evVal) + ' → ?</div>';
+        if (!hideExpr) eqHtml = '<div class="mbs-eq">' + escH(exprTxt) + '</div>';
+        noteHtml = '<div class="mbs-expr-note">' + t('把每個 ' + v + ' 換成 ' + evVal + ' 再計算', '把每个 ' + v + ' 换成 ' + evVal + ' 再计算', 'Replace each ' + v + ' with ' + evVal + ' and calculate') + '</div>';
+        ariaTxt = t('代數式代入圖示，未知數 ' + v + ' 等於 ' + evVal, '代数式代入图示，未知数 ' + v + ' 等于 ' + evVal, 'Substitution model with ' + v + ' equal to ' + evVal);
+      } else {
+        var revealStr = config.evalStep ? String(config.evalStep) : (exprTxt + ' = ' + evAns);
+        badge = '<div class="mbs-eval-tag">' + escH(v) + ' = ' + escH(evVal) + ' ✓</div>';
+        eqHtml = '<div class="mbs-eq">' + escH(revealStr) + '</div>';
+        ariaTxt = t('代入求值結果 ', '代入求值结果 ', 'Evaluated result ') + revealStr;
+      }
+    } else {
+      if (hide) {
+        noteHtml = '<div class="mbs-expr-note">' + t('觀察謎盒與數量，寫出對應代數式', '观察谜盒与数量，写出对应代数式', 'Look at the boxes and numbers to write the expression') + '</div>';
+        ariaTxt = t('代數謎盒圖示，請寫出對應代數式', '代数谜盒图示，请写出对应代数式', 'Algebraic mystery-box model');
+      } else {
+        eqHtml = '<div class="mbs-eq">' + escH(exprTxt) + '</div>';
+        ariaTxt = t('代數式 ', '代数式 ', 'Algebraic expression ') + exprTxt;
+      }
+    }
+
+    container.innerHTML = '<div class="mbs-wrap"><div class="mbs-expr-card"><div class="mbs-expr-row">' + row + '</div>' + badge + eqHtml + noteHtml + '</div></div>';
+    var w = container.querySelector('.mbs-wrap');
+    if (w) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', ariaTxt); }
+  }
+
   function render(container, config){
     injectCSS();
     if (!container) return;
     config = config || {};
+    if (config.exprMode === 'expr' || config.exprMode === 'eval') {
+      renderExprModel(container, config);
+      return;
+    }
     var groups = config.leftXGroups, op = config.combineOp || '+';
     var eN = (config.expandN || 0) >= 2 ? (config.expandN | 0) : 0, eC = n0(config.expandC);
     var lx = effectiveLeftX(config), lc = n0(config.leftC), rx = n0(config.rightX), rc = n0(config.rightC);
