@@ -210,7 +210,7 @@ window.MathCommonDenomBuilder = (function () {
         setMsg(den === base.common
           ? t('切齊了！' + den + ' 是最小公倍數（刀數最少），注意上面深色原切線沒變位！',
               '切齐了！' + den + ' 是最小公倍数（刀数最少），注意上面深色原切线没变位！',
-              'Aligned! ' + den + ' is the LCM (fewest cuts) — notice the dark original cut lines stayed in place!')
+              'Aligned! ' + den + ' is the L.C.M. (fewest cuts) — notice the dark original cut lines stayed in place!')
           : t('切齊了！' + den + ' 也是公倍數（雖然比 ' + base.common + ' 多切幾刀，一樣可以算！）。',
               '切齐了！' + den + ' 也是公倍数（虽然比 ' + base.common + ' 多切几刀，一样可以算！）。',
               'Aligned! ' + den + ' is also a common multiple (more cuts than ' + base.common + ', still works!).'), 'ok');
@@ -230,7 +230,7 @@ window.MathCommonDenomBuilder = (function () {
             den + ' fails on A: B (' + bD + ') splits into ' + den + ' ✅, but A (' + aD + ') cannot split evenly into ' + den + ' ❌.');
         } else {
           diag = t(den + ' 格切不齊：A（' + aD + ' 格）和 B（' + bD + ' 格）都切不出 ' + den + ' 格 ❌。試按「看倍數提示」！',
-            den + ' 格切不齐：A（' + aD + ' 格）和 B（' + bD + ' 格）都切不出 ' + den + ' 格 ❌。试按「看倍数提示」！',
+            den + ' 格切不齐：A（' + aD + ' 格）和 B（' + bD + ' 格）都切不出 ' + den + ' 格 ❌。试按“看倍数提示”！',
             den + ' does not divide ' + aD + ' or ' + bD + ' evenly ❌. Try the multiples hint!');
         }
         setMsg(diag, 'bad');
@@ -283,9 +283,10 @@ window.MathCommonDenomBuilder = (function () {
       var label = '<span class="cdb-dot ' + colorKey + '"></span>' + name + ' ' + frac(n, d);
       var eqText;
       if (eq) {
+        var eqS0 = isEN() ? ' = ' : ' ＝ ';
         eqText = factor > 1
-          ? frac(n, d) + ' ＝ ' + frac(eq.n, eq.d) + t('（每格再切 ' + factor + ' 份）', '（每格再切 ' + factor + ' 份）', ' (each cut ×' + factor + ')')
-          : frac(n, d) + ' ＝ ' + frac(eq.n, eq.d) + t('（不用重切）', '（不用重切）', ' (already aligned)');
+          ? frac(n, d) + eqS0 + frac(eq.n, eq.d) + t('（每格再切 ' + factor + ' 份）', '（每格再切 ' + factor + ' 份）', ' (each cut ×' + factor + ')')
+          : frac(n, d) + eqS0 + frac(eq.n, eq.d) + t('（不用重切）', '（不用重切）', ' (already aligned)');
       } else {
         eqText = t('共 ' + d + ' 格 · 塗了 ' + n + ' 格', '共 ' + d + ' 格 · 涂了 ' + n + ' 格', d + ' parts · ' + n + ' shaded');
       }
@@ -422,7 +423,7 @@ window.MathCommonDenomBuilder = (function () {
           html += renderMergedVisual(addA, addB, 0);
           if (readyAdd) {
             html += '<div class="cdb-live-eq"><span class="ca">' + frac(addA, chosen) + '</span> + <span class="cb">' +
-              frac(addB, chosen) + '</span> ＝ <span class="cr">' + frac(bowl, chosen) + '</span></div>';
+              frac(addB, chosen) + '</span>' + (isEN() ? ' = ' : ' ＝ ') + '<span class="cr">' + frac(bowl, chosen) + '</span></div>';
           } else if (bowl > 0) {
             html += '<div class="cdb-live-eq">' + t('已放入：', '已放入：', 'Placed: ') + '<span class="cr">' + frac(bowl, chosen) + '</span>' +
               t('（再把另一條拼進來！）', '（再把另一条拼进来！）', ' (now add the other bar!)') + '</div>';
@@ -445,7 +446,7 @@ window.MathCommonDenomBuilder = (function () {
           html += renderMergedVisual(calc.aEq.n, 0, removed);
           if (readySub) {
             html += '<div class="cdb-live-eq"><span class="ca">' + frac(calc.aEq.n, chosen) + '</span> − <span class="cb">' +
-              frac(calc.bEq.n, chosen) + '</span> ＝ <span class="cr">' + frac(bowl, chosen) + '</span></div>';
+              frac(calc.bEq.n, chosen) + '</span>' + (isEN() ? ' = ' : ' ＝ ') + '<span class="cr">' + frac(bowl, chosen) + '</span></div>';
           } else {
             html += '<div class="cdb-live-eq">' + t('目前有 A：', '目前有 A：', 'Starting with A: ') + '<span class="ca">' + frac(calc.aEq.n, chosen) + '</span></div>';
           }
@@ -481,7 +482,7 @@ window.MathCommonDenomBuilder = (function () {
         phaseEl.textContent = aD === bD
           ? t('兩條格數已經相同，選擇 ' + aD + ' 格即可開始！', '两条格数已经相同，选择 ' + aD + ' 格即可开始！', 'Both bars already match — pick ' + aD + ' parts!')
           : t('看上面兩條：每格大小不同，不能直接算！選一個「兩條都能剛好平分」的新格數：',
-              '看上面两条：每格大小不同，不能直接算！选一个「两条都能刚好平分」的新格数：',
+              '看上面两条：每格大小不同，不能直接算！选一个“两条都能刚好平分”的新格数：',
               'Look above: the pieces are different sizes! Pick a new total that divides BOTH bars evenly:');
       } else if (phase === 'pieces') {
         phaseEl.textContent = op === '+'
