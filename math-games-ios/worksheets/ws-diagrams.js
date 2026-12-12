@@ -664,6 +664,168 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Water displacement">' + out.join('') + '</svg>';
   }
 
+  function renderQuadId(props, lang) {
+    var VERTS = {
+      square: [[52,32],[148,32],[148,128],[52,128]],
+      square_rot45: [[100,18],[162,80],[100,142],[38,80]],
+      rect: [[34,44],[166,44],[166,122],[34,122]],
+      rect_rot: [[57,42],[157,67],[142,127],[42,102]],
+      rhombus: [[100,37],[172,85],[100,133],[28,85]],
+      rhombus_upright: [[75,42],[160,42],[124,119],[39,119]],
+      parallelogram: [[62,44],[170,44],[138,126],[30,126]],
+      trapezoid: [[54,42],[124,42],[170,128],[32,128]],
+      right_trapezoid: [[44,42],[122,42],[164,128],[44,128]],
+      right_trapezoid_vert: [[48,32],[152,58],[152,136],[48,136]],
+      isosceles_trapezoid: [[66,42],[134,42],[168,128],[32,128]],
+      kite: [[100,18],[152,64],[100,154],[48,64]],
+      generic_quad: [[46,38],[146,52],[166,132],[34,116]]
+    };
+    var pStr = function (vs) { return vs.map(function (v) { return v[0] + ',' + v[1]; }).join(' '); };
+    var tL = function (zh, sc, en) { return lang === 'en' ? en : (lang === 'sc' ? sc : zh); };
+    var raSvg = function (vs, idxs) {
+      var s = '', sz = 12;
+      for (var k = 0; k < idxs.length; k++) {
+        var p = vs[idxs[k]], pr = vs[(idxs[k] + vs.length - 1) % vs.length], nx = vs[(idxs[k] + 1) % vs.length];
+        var ux = pr[0] - p[0], uy = pr[1] - p[1], ul = Math.hypot(ux, uy) || 1;
+        ux = ux / ul * sz; uy = uy / ul * sz;
+        var vx = nx[0] - p[0], vy = nx[1] - p[1], vl = Math.hypot(vx, vy) || 1;
+        vx = vx / vl * sz; vy = vy / vl * sz;
+        s += '<path d="M' + (p[0]+ux).toFixed(1) + ' ' + (p[1]+uy).toFixed(1) + 'L' + (p[0]+ux+vx).toFixed(1) + ' ' + (p[1]+uy+vy).toFixed(1) + 'L' + (p[0]+vx).toFixed(1) + ' ' + (p[1]+vy).toFixed(1) + '" fill="none" stroke="#d97706" stroke-width="2.4"/>';
+      }
+      return s;
+    };
+    if (props.mode === 'grid') {
+      var cols = props.cols || 5, rows = props.rows || 5, padX = 24, padY = 20, step = 30;
+      var W = padX * 2 + (cols - 1) * step, H = padY * 2 + (rows - 1) * step;
+      var gx = function (c) { return padX + c * step; }, gy = function (r) { return padY + r * step; };
+      var s = '', c, r, i;
+      for (c = 0; c < cols; c++) s += '<line x1="' + gx(c) + '" y1="' + padY + '" x2="' + gx(c) + '" y2="' + (H - padY) + '" stroke="#cbd5e1" stroke-width="1"/>';
+      for (r = 0; r < rows; r++) s += '<line x1="' + padX + '" y1="' + gy(r) + '" x2="' + (W - padX) + '" y2="' + gy(r) + '" stroke="#cbd5e1" stroke-width="1"/>';
+      for (c = 0; c < cols; c++) for (r = 0; r < rows; r++) s += '<circle cx="' + gx(c) + '" cy="' + gy(r) + '" r="2.2" fill="#94a3b8"/>';
+      var pts = props.pts || [];
+      if (pts.length >= 2) {
+        var mp = pts.map(function (pt) { return [gx(pt[0]), gy(pt[1])]; });
+        s += props.closed
+          ? '<polygon points="' + pStr(mp) + '" fill="#e0f2fe" stroke="#143a57" stroke-width="2.6" stroke-linejoin="round"/>'
+          : '<polyline points="' + pStr(mp) + '" fill="none" stroke="#143a57" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+        var lbls = props.ptLabels || [];
+        for (i = 0; i < mp.length; i++) {
+          s += '<circle cx="' + mp[i][0] + '" cy="' + mp[i][1] + '" r="4" fill="#143a57"/>';
+          if (lbls[i]) {
+            var ox = pts[i][0] > (cols - 1) / 2 ? 8 : -12;
+            var oy = pts[i][1] > (rows - 1) / 2 ? 12 : -6;
+            s += '<text x="' + (mp[i][0] + ox) + '" y="' + (mp[i][1] + oy) + '" font-size="11" font-weight="800" fill="#143a57">' + esc(lbls[i]) + '</text>';
+          }
+        }
+      }
+      var cands = props.candidates || [];
+      for (i = 0; i < cands.length; i++) {
+        var cx = gx(cands[i].c), cy = gy(cands[i].r);
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>';
+        s += '<text x="' + (cx + 8) + '" y="' + (cy - 5) + '" font-size="11.5" font-weight="800" fill="#c2410c">' + esc(cands[i].label) + '</text>';
+      }
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Geoboard">' + s + '</svg>';
+    }
+    if (props.mode === 'sticks') {
+      var lens = props.lengths || [6, 6, 6, 6], unit = props.unit || 'cm', maxL = Math.max.apply(null, lens) || 1;
+      var H2 = 16 + lens.length * 26, s2 = '';
+      for (var si = 0; si < lens.length; si++) {
+        var w = Math.max(32, Math.round((lens[si] / maxL) * 130)), y = 12 + si * 26;
+        s2 += '<rect x="14" y="' + y + '" width="' + w + '" height="12" rx="6" fill="#e0f2fe" stroke="#143a57" stroke-width="1.8"/>';
+        s2 += '<text x="' + (22 + w) + '" y="' + (y + 10) + '" font-size="11.5" font-weight="800" fill="#143a57">' + esc(lens[si] + ' ' + unit) + '</text>';
+      }
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 210 ' + H2 + '" role="img" aria-label="Sticks">' + s2 + '</svg>';
+    }
+    if (props.mode === 'euler') {
+      var b = props.blank || '';
+      var lP = b === 'para' ? '？' : tL('平行四邊形', '平行四边形', 'Parallelogram');
+      var lR = b === 'rect' ? '？' : tL('長方形', '长方形', 'Rectangle');
+      var lH = b === 'rhombus' ? '？' : tL('菱形', '菱形', 'Rhombus');
+      var lS = b === 'square' ? '？' : tL('正方形', '正方形', 'Square');
+      var lT = b === 'trap' ? '？' : tL('梯形', '梯形', 'Trapezium');
+      var se = '<rect x="6" y="10" width="194" height="150" rx="18" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>' +
+        '<text x="103" y="30" text-anchor="middle" font-size="11.5" font-weight="800" fill="#143a57">' + esc(lP) + '</text>' +
+        '<ellipse cx="76" cy="96" rx="56" ry="42" fill="rgba(20,58,87,0.06)" stroke="#0f766e" stroke-width="1.8"/>' +
+        '<ellipse cx="130" cy="96" rx="56" ry="42" fill="rgba(194,65,12,0.06)" stroke="#c2410c" stroke-width="1.8"/>' +
+        '<text x="50" y="95" text-anchor="middle" font-size="11" font-weight="800" fill="#0f766e">' + esc(lR) + '</text>' +
+        '<text x="156" y="95" text-anchor="middle" font-size="11" font-weight="800" fill="#c2410c">' + esc(lH) + '</text>' +
+        '<rect x="78" y="82" width="50" height="26" rx="8" fill="#ffffff" stroke="#143a57" stroke-width="1.8"/>' +
+        '<text x="103" y="99" text-anchor="middle" font-size="11" font-weight="800" fill="#143a57">' + esc(lS) + '</text>' +
+        '<rect x="210" y="46" width="66" height="80" rx="14" fill="#fff" stroke="#9d174d" stroke-width="1.8" stroke-dasharray="5 3"/>' +
+        '<text x="243" y="90" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9d174d">' + esc(lT) + '</text>';
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 282 170" role="img" aria-label="Quadrilateral inclusion">' + se + '</svg>';
+    }
+    if (props.mode === 'cut') {
+      if (props.pieces) {
+        var ps = props.pieces, sp = '';
+        if (ps === 'two_right_tri' || ps === 'two_right_iso_tri') {
+          var hh = ps === 'two_right_iso_tri' ? 80 : 60;
+          sp += '<polygon points="24,120 24,' + (120 - hh) + ' 104,120" fill="#e0f2fe" stroke="#143a57" stroke-width="2.4"/>';
+          sp += '<polygon points="122,' + (120 - hh) + ' 202,' + (120 - hh) + ' 202,120" fill="#ffedd5" stroke="#c2410c" stroke-width="2.4"/>';
+        } else if (ps === 'two_eq_tri') {
+          sp += '<polygon points="60,38 100,112 20,112" fill="#e0f2fe" stroke="#143a57" stroke-width="2.4"/>';
+          sp += '<polygon points="120,38 200,38 160,112" fill="#ffedd5" stroke="#c2410c" stroke-width="2.4"/>';
+        } else if (ps === 'two_squares') {
+          sp += '<rect x="30" y="46" width="64" height="64" fill="#e0f2fe" stroke="#143a57" stroke-width="2.4"/>';
+          sp += '<rect x="114" y="46" width="64" height="64" fill="#ffedd5" stroke="#c2410c" stroke-width="2.4"/>';
+        }
+        return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 224 144" role="img" aria-label="Combine shapes">' + sp + '</svg>';
+      }
+      var kc = VERTS[props.shape] ? props.shape : 'square', vc = VERTS[kc], cl = props.cutLine || 'diag', cut = '';
+      if (cl === 'diag') cut = '<line x1="' + vc[0][0] + '" y1="' + vc[0][1] + '" x2="' + vc[2][0] + '" y2="' + vc[2][1] + '" stroke="#c2410c" stroke-width="2.4" stroke-dasharray="6 4"/>';
+      else if (cl === 'diag_both') cut = '<line x1="' + vc[0][0] + '" y1="' + vc[0][1] + '" x2="' + vc[2][0] + '" y2="' + vc[2][1] + '" stroke="#c2410c" stroke-width="2.2" stroke-dasharray="6 4"/><line x1="' + vc[1][0] + '" y1="' + vc[1][1] + '" x2="' + vc[3][0] + '" y2="' + vc[3][1] + '" stroke="#c2410c" stroke-width="2.2" stroke-dasharray="6 4"/>';
+      else if (cl === 'mid_v') cut = '<line x1="' + ((vc[0][0]+vc[1][0])/2) + '" y1="' + vc[0][1] + '" x2="' + ((vc[3][0]+vc[2][0])/2) + '" y2="' + vc[3][1] + '" stroke="#c2410c" stroke-width="2.4" stroke-dasharray="6 4"/>';
+      else if (cl === 'mid_h') cut = '<line x1="' + ((vc[0][0]+vc[3][0])/2) + '" y1="' + ((vc[0][1]+vc[3][1])/2) + '" x2="' + ((vc[1][0]+vc[2][0])/2) + '" y2="' + ((vc[1][1]+vc[2][1])/2) + '" stroke="#c2410c" stroke-width="2.4" stroke-dasharray="6 4"/>';
+      else if (cl === 'drop_alt') cut = '<line x1="' + vc[0][0] + '" y1="' + vc[0][1] + '" x2="' + vc[0][0] + '" y2="' + vc[3][1] + '" stroke="#c2410c" stroke-width="2.4" stroke-dasharray="6 4"/><path d="M' + vc[0][0] + ' ' + (vc[3][1]-10) + 'h10v10" fill="none" stroke="#d97706" stroke-width="2"/>';
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 200 166" role="img" aria-label="Cut quadrilateral"><polygon points="' + pStr(vc) + '" fill="#e0f2fe" stroke="#143a57" stroke-width="2.6" stroke-linejoin="round"/>' + (props.rightAngles ? raSvg(vc, props.rightAngles) : '') + cut + '</svg>';
+    }
+    var key = VERTS[props.shape] ? props.shape : 'square', vs = VERTS[key], ex = '';
+    var both = !!(props.parallel && props.parallel.length && props.ticks && props.ticks.length);
+    if (props.parallel) {
+      for (var pi = 0; pi < props.parallel.length; pi++) {
+        for (var pj = 0; pj < props.parallel[pi].length; pj++) {
+          var ei = props.parallel[pi][pj], a = vs[ei], b2 = vs[(ei + 1) % vs.length];
+          var dx = b2[0] - a[0], dy = b2[1] - a[1];
+          if (dx < -1 || (Math.abs(dx) <= 1 && dy < 0)) { dx = -dx; dy = -dy; }
+          var ln = Math.hypot(dx, dy) || 1, tx = dx / ln, ty = dy / ln, nx2 = -ty, ny2 = tx;
+          var mx = (a[0] + b2[0]) / 2 + tx * (both ? -12 : 0), my = (a[1] + b2[1]) / 2 + ty * (both ? -12 : 0);
+          for (var pc = 0; pc <= pi; pc++) {
+            var of = (pc - pi / 2) * 5.5, px = mx + tx * of, py = my + ty * of;
+            ex += '<path d="M' + (px-tx*3+nx2*4.5).toFixed(1) + ' ' + (py-ty*3+ny2*4.5).toFixed(1) + 'L' + (px+tx*4).toFixed(1) + ' ' + (py+ty*4).toFixed(1) + 'L' + (px-tx*3-nx2*4.5).toFixed(1) + ' ' + (py-ty*3-ny2*4.5).toFixed(1) + '" fill="none" stroke="#0f766e" stroke-width="2.2"/>';
+          }
+        }
+      }
+    }
+    if (props.ticks) {
+      for (var ti = 0; ti < props.ticks.length; ti++) {
+        var ei2 = props.ticks[ti][0], cnt = props.ticks[ti][1] || 1, a2 = vs[ei2], b3 = vs[(ei2 + 1) % vs.length];
+        var dx2 = b3[0] - a2[0], dy2 = b3[1] - a2[1];
+        if (dx2 < -1 || (Math.abs(dx2) <= 1 && dy2 < 0)) { dx2 = -dx2; dy2 = -dy2; }
+        var ln2 = Math.hypot(dx2, dy2) || 1, tx2 = dx2 / ln2, ty2 = dy2 / ln2, nx3 = -ty2, ny3 = tx2;
+        var mx2 = (a2[0] + b3[0]) / 2 + tx2 * (both ? 12 : 0), my2 = (a2[1] + b3[1]) / 2 + ty2 * (both ? 12 : 0);
+        for (var tc = 0; tc < cnt; tc++) {
+          var of2 = (tc - (cnt - 1) / 2) * 4.5, qx = mx2 + tx2 * of2, qy = my2 + ty2 * of2;
+          ex += '<line x1="' + (qx-nx3*5.5).toFixed(1) + '" y1="' + (qy-ny3*5.5).toFixed(1) + '" x2="' + (qx+nx3*5.5).toFixed(1) + '" y2="' + (qy+ny3*5.5).toFixed(1) + '" stroke="#b91c1c" stroke-width="2.2"/>';
+        }
+      }
+    }
+    var ra = props.rightAngles || (key === 'right_trapezoid' ? [0, 3] : (key === 'right_trapezoid_vert' ? [2, 3] : null));
+    if (ra && ra.length) ex += raSvg(vs, ra);
+    if (props.sideLabels) {
+      var cx0 = 0, cy0 = 0, li;
+      for (li = 0; li < vs.length; li++) { cx0 += vs[li][0]; cy0 += vs[li][1]; }
+      cx0 /= vs.length; cy0 /= vs.length;
+      for (li = 0; li < props.sideLabels.length && li < vs.length; li++) {
+        if (!props.sideLabels[li]) continue;
+        var sa = vs[li], sb = vs[(li + 1) % vs.length], smx = (sa[0]+sb[0])/2, smy = (sa[1]+sb[1])/2;
+        var sdx = sb[0]-sa[0], sdy = sb[1]-sa[1], sln = Math.hypot(sdx, sdy) || 1, snx = -sdy/sln, sny = sdx/sln;
+        if ((smx+snx*10-cx0)*(smx+snx*10-cx0)+(smy+sny*10-cy0)*(smy+sny*10-cy0) < (smx-snx*10-cx0)*(smx-snx*10-cx0)+(smy-sny*10-cy0)*(smy-sny*10-cy0)) { snx = -snx; sny = -sny; }
+        ex += '<text x="' + (smx+snx*16).toFixed(1) + '" y="' + (smy+sny*15+4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#143a57">' + esc(props.sideLabels[li]) + '</text>';
+      }
+    }
+    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 200 166" role="img" aria-label="Quadrilateral"><polygon points="' + pStr(vs) + '" fill="#e0f2fe" stroke="#143a57" stroke-width="2.6" stroke-linejoin="round"/>' + ex + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -680,6 +842,7 @@
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
+      if (type === 'quad_id') return renderQuadId(props, lang);
     } catch (e) {
       return '';
     }
