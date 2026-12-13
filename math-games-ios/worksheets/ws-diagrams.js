@@ -199,6 +199,7 @@
     var labels = pickLabels(vp, lang);
     var series = vp.series || [];
     if (!labels.length || !series.length) return '';
+    var horiz = vp.orientation === 'horizontal' || !!vp.horizontal;
     var maxVal = 0, s, i;
     for (s = 0; s < series.length; s++) {
       var sv = series[s].values || [];
@@ -206,27 +207,81 @@
     }
     var step = (typeof vp.unitPerGrid === 'number' && vp.unitPerGrid > 0) ? vp.unitPerGrid : niceStep(maxVal, 5);
     var yMax = Math.ceil(maxVal / step) * step;
-    if (yMax <= maxVal) yMax += step;
-    var W = 360, H = 166, padL = 40, padR = 16, padT = 26, padB = 30;
+    if (yMax < maxVal) yMax += step;
+    if (yMax <= 0) yMax = step;
+    var nTicks = Math.round(yMax / step);
+    if (nTicks > 12) { step = niceStep(yMax, 6); yMax = Math.ceil(maxVal / step) * step; nTicks = Math.round(yMax / step); }
+    var maxDig = String(Math.round(yMax)).length;
+
+    function pickSName(sr, idx) {
+      if (lang === 'en' && sr.nameEn) return sr.nameEn;
+      if (lang === 'sc' && sr.nameSc) return sr.nameSc;
+      return loc(sr.name || ('S' + (idx + 1)), lang);
+    }
+    function estPx(txt) {
+      var str = String(txt || ''), w = 0;
+      for (var k = 0; k < str.length; k++) w += str.charCodeAt(k) > 255 ? 9.6 : 5.6;
+      return w;
+    }
+
+    var maxCatPx = 38;
+    for (i = 0; i < labels.length; i++) { var cp = estPx(labels[i]); if (cp > maxCatPx) maxCatPx = cp; }
+    var W = 376;
+    var padL = horiz ? Math.max(54, Math.min(104, Math.ceil(maxCatPx) + 10)) : Math.max(40, 10 + maxDig * 6.5);
+    var padR = horiz ? Math.max(18, maxDig * 3.8 + 6) : 14;
+    var padT = 28;
+    var padB = horiz ? 26 : 30;
+    var H = horiz ? Math.max(146, padT + padB + labels.length * (series.length * 12 + 12)) : 172;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var out = [patternDefs(pfx)];
 
-    // Legend top right
-    var lx = padL;
+    // Legend top-left + unit scale note top-right
+    var lx = 10;
     for (s = 0; s < series.length; s++) {
+      var sname = pickSName(series[s], s);
       out.push('<rect x="' + lx + '" y="6" width="12" height="10" fill="url(#' + pfx + 'p' + (s % 4) + ')" stroke="#143a57" stroke-width="1"/>');
-      var sname = loc(series[s].name || ('S' + (s + 1)), lang);
-      out.push('<text x="' + (lx + 16) + '" y="14.5" font-size="9.5" font-weight="800" fill="#143a57">' + esc(sname) + '</text>');
-      lx += 16 + sname.length * 10 + 18;
+      out.push('<text x="' + (lx + 15) + '" y="14.5" font-size="9.5" font-weight="800" fill="#143a57">' + esc(sname) + '</text>');
+      lx += 16 + Math.ceil(estPx(sname)) + 14;
+    }
+    var scaleTxt = (lang === 'en' ? '1 sq = ' : '每格＝') + step;
+    out.push('<text x="' + (W - 8) + '" y="14.5" text-anchor="end" font-size="8.8" font-weight="800" fill="#0f4c75">' + esc(scaleTxt) + '</text>');
+
+    if (horiz) {
+      var lblStride = (maxDig >= 5 && nTicks >= 6) ? 2 : 1;
+      var tickFs = maxDig >= 5 ? 8 : 9;
+      for (i = 0; i <= nTicks; i++) {
+        var hv = i * step;
+        var gx = padL + (hv / yMax) * plotW;
+        out.push('<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + (i === 0 ? '#143a57' : '#cbd5e1') + '" stroke-width="' + (i === 0 ? '1.5' : '0.8') + '"/>');
+        if (i === 0 || i % lblStride === 0 || i === nTicks) {
+          out.push('<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="' + tickFs + '" font-weight="700" fill="#334155">' + hv + '</text>');
+        }
+      }
+      out.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="#143a57" stroke-width="1.5"/>');
+      var rowH = plotH / labels.length;
+      var barH = Math.min(12, Math.max(7, (rowH * 0.72) / series.length));
+      for (i = 0; i < labels.length; i++) {
+        var totalH = barH * series.length + (series.length - 1) * 2.5;
+        var ry = padT + i * rowH + (rowH - totalH) / 2;
+        out.push('<text x="' + (padL - 6) + '" y="' + (ry + totalH / 2 + 3.2).toFixed(1) + '" text-anchor="end" font-size="9" font-weight="700" fill="#1e293b">' + esc(labels[i]) + '</text>');
+        for (s = 0; s < series.length; s++) {
+          var vH = (series[s].values && series[s].values[i]) || 0;
+          var bwH = Math.max(0, (vH / yMax) * plotW);
+          var byH = ry + s * (barH + 2.5);
+          out.push('<rect x="' + padL + '" y="' + byH.toFixed(1) + '" width="' + bwH.toFixed(1) + '" height="' + barH.toFixed(1) + '" fill="url(#' + pfx + 'p' + (s % 4) + ')" stroke="#143a57" stroke-width="1"/>');
+          if (!vp.hideLabel) {
+            out.push('<text x="' + (padL + bwH + 3.5).toFixed(1) + '" y="' + (byH + barH - 1.5).toFixed(1) + '" font-size="8.2" font-weight="800" fill="#143a57">' + vH + '</text>');
+          }
+        }
+      }
+      return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Horizontal compound bar chart">' + out.join('') + '</svg>';
     }
 
-    var nTicks = Math.round(yMax / step);
-    if (nTicks > 10) { step = niceStep(yMax, 5); nTicks = Math.round(yMax / step); }
     for (i = 0; i <= nTicks; i++) {
       var tv = i * step;
       var y = padT + plotH - (tv / yMax) * plotH;
       out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + y.toFixed(1) + '" stroke="' + (i === 0 ? '#143a57' : '#cbd5e1') + '" stroke-width="' + (i === 0 ? '1.5' : '0.8') + '"/>');
-      out.push('<text x="' + (padL - 5) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#334155">' + tv + '</text>');
+      out.push('<text x="' + (padL - 5) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="' + (maxDig >= 6 ? 8.2 : 9.2) + '" font-weight="700" fill="#334155">' + tv + '</text>');
     }
     out.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="#143a57" stroke-width="1.5"/>');
 
@@ -234,18 +289,19 @@
     var barW = Math.min(24, (grpW * 0.72) / series.length);
     for (i = 0; i < labels.length; i++) {
       var totalW = barW * series.length + (series.length - 1) * 3;
-      var gx = padL + i * grpW + (grpW - totalW) / 2;
+      var gxV = padL + i * grpW + (grpW - totalW) / 2;
       for (s = 0; s < series.length; s++) {
         var v = (series[s].values && series[s].values[i]) || 0;
         var bh = (v / yMax) * plotH;
-        var bx = gx + s * (barW + 3);
+        var bx = gxV + s * (barW + 3);
         var by = padT + plotH - bh;
         out.push('<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="url(#' + pfx + 'p' + (s % 4) + ')" stroke="#143a57" stroke-width="1"/>');
         if (!vp.hideLabel) {
           out.push('<text x="' + (bx + barW / 2).toFixed(1) + '" y="' + (by - 2.5).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#143a57">' + v + '</text>');
         }
       }
-      out.push('<text x="' + (padL + i * grpW + grpW / 2).toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">' + esc(labels[i]) + '</text>');
+      var cFs = (estPx(labels[i]) > grpW - 4) ? 8.2 : 9.2;
+      out.push('<text x="' + (padL + i * grpW + grpW / 2).toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="' + cFs + '" font-weight="700" fill="#1e293b">' + esc(labels[i]) + '</text>');
     }
     return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Compound bar chart">' + out.join('') + '</svg>';
   }
