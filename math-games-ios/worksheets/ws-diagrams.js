@@ -1036,7 +1036,8 @@
         [[P(x0,sW,sH), pLWH], [P(sL,y0,sH), pLWH], [P(sL,sW,z0), pLWH]].forEach(function (ln) {
           g += '<line x1="' + ln[0][0].toFixed(1) + '" y1="' + ln[0][1].toFixed(1) + '" x2="' + ln[1][0].toFixed(1) + '" y2="' + ln[1][1].toFixed(1) + '" stroke="#c2410c" stroke-width="1.4" stroke-dasharray="3.5 2.5"/>';
         });
-        g += '<text x="' + pLWH[0].toFixed(1) + '" y="' + (pLWH[1] - 4).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#c2410c">' + esc(tV('切去', '切去', 'Cut') + ' ' + cut.length + '·' + cut.width + '·' + cut.height + u) + '</text>';
+        var cTagW = P(sL, y0, sH);
+        g += '<text x="' + (cTagW[0] + 10).toFixed(1) + '" y="' + (cTagW[1] - 8).toFixed(1) + '" text-anchor="start" font-size="9" font-weight="900" fill="#c2410c" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">' + esc(tV('切去', '切去', 'Cut') + ' ' + cut.length + '·' + cut.width + '·' + cut.height + u) + '</text>';
       } else {
         g += '<polygon points="' + pStr([p0WH, pLWH, pLW0, p0W0]) + '" fill="' + fLeft + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
         g += '<polygon points="' + pStr([pL0H, pLWH, pLW0, pL00]) + '" fill="' + fRight + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
