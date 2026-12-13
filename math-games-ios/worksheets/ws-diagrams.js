@@ -1206,6 +1206,137 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="' + r.minX.toFixed(1) + ' ' + r.minY.toFixed(1) + ' ' + (r.maxX - r.minX).toFixed(1) + ' ' + (r.maxY - r.minY).toFixed(1) + '" role="img" aria-label="3D solid">' + r.svg + '</svg>';
   }
 
+  /* 16. 3-D solids, cross-sections & nets (5S2, print-friendly & anti-spoiler) */
+  function renderSolidId(props, lang) {
+    var AL = { box:'cuboid', rectangular_prism:'cuboid', triPrism:'tri_prism', triangular_prism:'tri_prism', prism:'tri_prism', pyramid:'square_pyramid', sq_pyramid:'square_pyramid', pentagonal_prism:'penta_prism', hexagonal_prism:'hex_prism', triangular_pyramid:'tri_pyramid', tetrahedron:'tri_pyramid', pentagonal_pyramid:'penta_pyramid', hexagonal_pyramid:'hex_pyramid' };
+    var key = String((props && props.solid) || 'cuboid');
+    key = AL[key] || key;
+    function pr(x, y, z, ox, oy, s) { return { x: ox + x * s + z * s * 0.42, y: oy - y * s - z * s * 0.28 }; }
+    function pts(a) { return a.map(function (p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' '); }
+    function poly(a, f, ex) { return '<polygon points="' + pts(a) + '" fill="' + (f || '#dbeafe') + '" stroke="#1e3a8a" stroke-width="1.8" stroke-linejoin="round"' + (ex || '') + '/>'; }
+    function ln(a, b, d) { return '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="#1e3a8a" stroke-width="' + (d ? '1.3" stroke-dasharray="4 3" opacity="0.55' : '1.8') + '"/>'; }
+    function boxC(dx, dy, dz, ox, oy, s) {
+      return [pr(0,0,0,ox,oy,s),pr(dx,0,0,ox,oy,s),pr(dx,dy,0,ox,oy,s),pr(0,dy,0,ox,oy,s),pr(0,0,dz,ox,oy,s),pr(dx,0,dz,ox,oy,s),pr(dx,dy,dz,ox,oy,s),pr(0,dy,dz,ox,oy,s)];
+    }
+    function ring(cx, cz, r, y, n, ox, oy, s, a0) {
+      var o = [], i, a;
+      for (i = 0; i < n; i++) { a = (a0 || 0) + (i / n) * Math.PI * 2; o.push(pr(cx + r * Math.cos(a), y, cz + r * Math.sin(a), ox, oy, s)); }
+      return o;
+    }
+    function drawBox(dx, dy, dz, ox, oy, s) {
+      var v = boxC(dx, dy, dz, ox, oy, s);
+      return ln(v[0],v[4],1) + ln(v[4],v[5],1) + ln(v[4],v[7],1) +
+        poly([v[3],v[2],v[6],v[7]],'#bfdbfe',' opacity=".92"') +
+        poly([v[1],v[5],v[6],v[2]],'#93c5fd',' opacity=".88"') +
+        poly([v[0],v[1],v[2],v[3]],'#eff6ff',' opacity=".96"') +
+        ln(v[0],v[1]) + ln(v[1],v[2]) + ln(v[2],v[3]) + ln(v[3],v[0]) +
+        ln(v[1],v[5]) + ln(v[5],v[6]) + ln(v[6],v[2]) + ln(v[3],v[7]) + ln(v[7],v[6]);
+    }
+    function drawN(n, isPyr) {
+      var oy = isPyr ? 168 : 166, s = isPyr ? 56 : 54, r = isPyr ? 0.6 : 0.56, h = isPyr ? 1.28 : 1.18, a0 = -Math.PI / 2 + Math.PI / n;
+      var b = ring(0.65,0.55,r,0,n,46,oy,s,a0), tp = isPyr ? pr(0.65,h,0.55,46,oy,s) : ring(0.65,0.55,r,h,n,46,oy,s,a0);
+      var o = poly(b, '#bfdbfe', isPyr ? ' opacity=".7"' : ' opacity=".35" stroke-dasharray="4 3"'), fs = [], i, j;
+      for (i = 0; i < n; i++) { j = (i + 1) % n; fs.push({ i: i, j: j, z: Math.sin(a0 + i * 6.2832 / n) + Math.sin(a0 + j * 6.2832 / n) }); }
+      fs.sort(function (u, v) { return v.z - u.z; });
+      fs.forEach(function (f) {
+        var col = f.z < -0.5 ? '#eff6ff' : '#93c5fd';
+        if (isPyr) o += f.z <= 0.35 ? poly([b[f.i], b[f.j], tp], col, ' opacity=".9"') : ln(b[f.i], tp, 1);
+        else o += f.z > 0.25 ? ln(b[f.i], tp[f.i], 1) : poly([b[f.i], b[f.j], tp[f.j], tp[f.i]], col, ' opacity=".93"');
+      });
+      if (isPyr) { for (i = 0; i < n; i++) o += ln(b[i], tp); return o; }
+      return o + poly(tp, '#bfdbfe', ' opacity=".95"');
+    }
+    function drawTri(isPyr) {
+      var s = isPyr ? 58 : 56, A = pr(0,0,0,40,172,s), B = pr(isPyr?1.3:1.25,0,0,40,172,s), C = pr(isPyr?0.65:0.62,0,1.05,40,172,s);
+      if (isPyr) {
+        var ap = pr(0.65,1.28,0.36,40,172,s);
+        return ln(A,C,1) + ln(C,B,1) + poly([A,B,C],'#bfdbfe',' opacity=".55"') + poly([B,C,ap],'#93c5fd',' opacity=".85"') + poly([A,B,ap],'#eff6ff',' opacity=".92"') + ln(A,ap) + ln(B,ap) + ln(C,ap);
+      }
+      var A2 = pr(0,1.2,0,40,172,s), B2 = pr(1.25,1.2,0,40,172,s), C2 = pr(0.62,1.2,1.05,40,172,s);
+      return ln(A,C,1) + ln(C,B,1) + poly([A2,B2,C2],'#bfdbfe',' opacity=".92"') + poly([B,B2,C2,C],'#93c5fd',' opacity=".85"') + poly([A,B,B2,A2],'#eff6ff',' opacity=".95"') + ln(A,B) + ln(B,B2) + ln(B2,A2) + ln(A2,A) + ln(A2,C2) + ln(B2,C2);
+    }
+    function drawSqPyr() {
+      var b = [pr(0,0,0,48,172,58),pr(1.15,0,0,48,172,58),pr(1.15,0,1.15,48,172,58),pr(0,0,1.15,48,172,58)], ap = pr(0.575,1.22,0.575,48,172,58);
+      return poly(b,'#bfdbfe',' opacity=".85"') + poly([b[0],b[1],ap],'#eff6ff',' opacity=".9"') + poly([b[1],b[2],ap],'#93c5fd',' opacity=".85"') + ln(b[0],ap) + ln(b[1],ap) + ln(b[2],ap) + ln(b[3],ap);
+    }
+    function drawRound(isCone) {
+      var oy = isCone ? 176 : 172, r = isCone ? 0.58 : 0.5, h = isCone ? 1.42 : 1.32;
+      var bot = ring(0.55,0.5,r,0,28,52,oy,56), L = pr(0.55-r,0,0.5,52,oy,56), R = pr(0.55+r,0,0.5,52,oy,56);
+      if (isCone) {
+        var ap = pr(0.55,h,0.5,52,oy,56);
+        return poly(bot,'#bfdbfe',' opacity=".9"') + '<path d="M'+L.x.toFixed(1)+','+L.y.toFixed(1)+' L'+ap.x.toFixed(1)+','+ap.y.toFixed(1)+' L'+R.x.toFixed(1)+','+R.y.toFixed(1)+'Z" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.8" opacity=".86"/>';
+      }
+      var LT = pr(0.55-r,h,0.5,52,oy,56), RT = pr(0.55+r,h,0.5,52,oy,56);
+      return poly(bot,'#bfdbfe',' opacity=".85"') + '<path d="M'+L.x.toFixed(1)+','+L.y.toFixed(1)+' L'+LT.x.toFixed(1)+','+LT.y.toFixed(1)+' L'+RT.x.toFixed(1)+','+RT.y.toFixed(1)+' L'+R.x.toFixed(1)+','+R.y.toFixed(1)+'Z" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.8" opacity=".9"/>' + poly(ring(0.55,0.5,r,h,28,52,oy,56),'#bfdbfe',' opacity=".95"');
+    }
+    var body = '';
+    if (props.mode === 'net') {
+      var L = Array.isArray(props.netLabels) ? props.netLabels : [];
+      var nk = String(props.netKind || 'cross').toLowerCase(), valid = props.netValid !== false;
+      function cells(list, sz) {
+        return list.map(function (c, i) {
+          var lb = L[i];
+          return '<rect x="'+c[0]+'" y="'+c[1]+'" width="'+sz+'" height="'+sz+'" fill="'+(c[2]||'#dbeafe')+'" stroke="#334155" stroke-width="1.5"/>' +
+            (lb ? '<text x="'+(c[0]+sz/2)+'" y="'+(c[1]+sz/2+5)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#1e293b">'+esc(lb)+'</text>' : '');
+        }).join('');
+      }
+      if (valid && key === 'tri_prism') body = '<g stroke="#334155" stroke-width="1.5"><rect x="34" y="64" width="44" height="62" fill="#dbeafe"/><rect x="78" y="64" width="44" height="62" fill="#bbf7d0"/><rect x="122" y="64" width="44" height="62" fill="#dbeafe"/><polygon points="78,64 122,64 100,26" fill="#fde68a"/><polygon points="78,126 122,126 100,164" fill="#fde68a"/></g>';
+      else if (valid && key === 'square_pyramid') body = '<g stroke="#334155" stroke-width="1.5"><rect x="78" y="76" width="44" height="44" fill="#bbf7d0"/><polygon points="78,76 122,76 100,32" fill="#dbeafe"/><polygon points="78,120 122,120 100,164" fill="#dbeafe"/><polygon points="78,76 78,120 34,98" fill="#dbeafe"/><polygon points="122,76 122,120 166,98" fill="#dbeafe"/></g>';
+      else if (valid && key === 'cylinder') body = '<g stroke="#334155" stroke-width="1.5"><rect x="44" y="64" width="112" height="58" fill="#bbf7d0"/><circle cx="100" cy="40" r="24" fill="#dbeafe"/><circle cx="100" cy="146" r="24" fill="#fde68a"/></g>';
+      else if (valid && key === 'cone') body = '<g stroke="#334155" stroke-width="1.5"><path d="M100,28 L156,104 A68,68 0 0,1 44,104 Z" fill="#dbeafe"/><circle cx="100" cy="140" r="24" fill="#bbf7d0"/></g>';
+      else if (!valid) {
+        if (nk === 'strip') body = cells([[16,86,'#fee2e2'],[44,86,'#fee2e2'],[72,86,'#fee2e2'],[100,86,'#fee2e2'],[128,86,'#fee2e2'],[156,86,'#fee2e2']],28);
+        else if (nk === 'tian') body = cells([[52,52,'#fee2e2'],[84,52,'#fecaca'],[52,84,'#fecaca'],[84,84,'#fee2e2'],[116,84],[116,116]],32);
+        else if (nk === 'five') body = cells([[84,24],[52,56],[84,56,'#fecaca'],[116,56],[84,88]],32);
+        else body = cells([[84,12],[56,40],[84,40,'#fecaca'],[112,40],[84,68],[84,96],[84,124,'#fca5a5']],28);
+      } else if (nk === 'z') body = cells([[36,36],[68,36],[68,68,'#bbf7d0'],[100,68],[100,100],[132,100,'#fde68a']],32);
+      else if (nk === 't') body = cells([[52,24],[84,24,'#bbf7d0'],[116,24],[84,56],[84,88,'#fde68a'],[84,120]],32);
+      else if (key === 'cuboid') body = '<g stroke="#334155" stroke-width="1.5"><rect x="64" y="22" width="44" height="28" fill="#dbeafe"/><rect x="36" y="50" width="28" height="36" fill="#eff6ff"/><rect x="64" y="50" width="44" height="36" fill="#bbf7d0"/><rect x="108" y="50" width="28" height="36" fill="#eff6ff"/><rect x="136" y="50" width="44" height="36" fill="#dbeafe"/><rect x="64" y="86" width="44" height="28" fill="#fde68a"/></g>';
+      else body = cells([[84,20],[20,52],[52,52],[84,52,'#bbf7d0'],[116,52],[84,84,'#fde68a']],32);
+    } else {
+      var S = {
+        cuboid: function () { return drawBox(1.7,0.85,1.12,36,170,54); },
+        cube: function () { return drawBox(1,1,1,48,168,70); },
+        tri_prism: function () { return drawTri(0); },
+        penta_prism: function () { return drawN(5,0); },
+        hex_prism: function () { return drawN(6,0); },
+        tri_pyramid: function () { return drawTri(1); },
+        square_pyramid: drawSqPyr,
+        penta_pyramid: function () { return drawN(5,1); },
+        hex_pyramid: function () { return drawN(6,1); },
+        cylinder: function () { return drawRound(0); },
+        cone: function () { return drawRound(1); },
+        sphere: function () { return '<circle cx="100" cy="96" r="48" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.8"/><ellipse cx="100" cy="96" rx="48" ry="16" fill="none" stroke="#1e3a8a" stroke-width="1.5" stroke-dasharray="5 3"/>'; }
+      };
+      body = (S[key] || S.cuboid)();
+      if (props.cut || props.cutPlane) {
+        var pl = props.cutPlane || 'horizontal';
+        function cutP(a) { return '<polygon points="' + pts(a) + '" fill="rgba(251,146,60,.36)" stroke="#ea580c" stroke-width="2.3" stroke-dasharray="5 3" stroke-linejoin="round"/>'; }
+        if (key === 'sphere') body += pl === 'offset' ? '<circle cx="100" cy="74" r="30" fill="rgba(251,146,60,.32)" stroke="#ea580c" stroke-width="2.3"/>' : '<circle cx="100" cy="96" r="40" fill="rgba(251,146,60,.32)" stroke="#ea580c" stroke-width="2.3"/>';
+        else if (key === 'cylinder') body += pl === 'vertical' ? cutP([pr(0.05,0,0.5,52,172,56),pr(1.05,0,0.5,52,172,56),pr(1.05,1.32,0.5,52,172,56),pr(0.05,1.32,0.5,52,172,56)]) : cutP(ring(0.55,0.5,0.5,0.66,28,52,172,56));
+        else if (key === 'cone') body += pl === 'vertical' ? cutP([pr(0.55,1.42,0.5,52,176,56),pr(-0.03,0,0.5,52,176,56),pr(1.13,0,0.5,52,176,56)]) : cutP(ring(0.55,0.5,0.32,0.62,24,52,176,56));
+        else if (key === 'tri_prism') {
+          if (pl === 'vertical') { var zC = 0.36, tC = zC / 1.05, xL = 0.62 * tC, xR = 1.25 + (0.62 - 1.25) * tC; body += cutP([pr(xL,0,zC,40,172,56),pr(xR,0,zC,40,172,56),pr(xR,1.2,zC,40,172,56),pr(xL,1.2,zC,40,172,56)]); }
+          else body += cutP([pr(0,0.6,0,40,172,56),pr(1.25,0.6,0,40,172,56),pr(0.62,0.6,1.05,40,172,56)]);
+        } else if (key === 'penta_prism' || key === 'hex_prism') {
+          var nn = key[0] === 'p' ? 5 : 6;
+          body += pl === 'vertical' ? cutP([pr(0.15,0,0.55,46,166,54),pr(1.15,0,0.55,46,166,54),pr(1.15,1.18,0.55,46,166,54),pr(0.15,1.18,0.55,46,166,54)]) : cutP(ring(0.65,0.55,0.56,0.59,nn,46,166,54,-Math.PI/2+Math.PI/nn));
+        } else if (key === 'square_pyramid') {
+          body += pl === 'vertical' ? cutP([pr(0.575,1.22,0.575,48,172,58),pr(0,0,0.575,48,172,58),pr(1.15,0,0.575,48,172,58)]) : cutP([pr(0.22,0.55,0.22,48,172,58),pr(0.93,0.55,0.22,48,172,58),pr(0.93,0.55,0.93,48,172,58),pr(0.22,0.55,0.93,48,172,58)]);
+        } else if (key === 'tri_pyramid') {
+          body += pl === 'vertical' ? cutP([pr(0.65,1.28,0.36,40,172,58),pr(0.32,0,0,40,172,58),pr(0.65,0,1.05,40,172,58)]) : cutP([pr(0.32,0.62,0.18,40,172,58),pr(0.98,0.62,0.18,40,172,58),pr(0.65,0.62,0.7,40,172,58)]);
+        } else if (key === 'penta_pyramid' || key === 'hex_pyramid') {
+          var pn = key[0] === 'p' ? 5 : 6;
+          body += pl === 'vertical' ? cutP([pr(0.65,1.28,0.55,46,168,56),pr(0.1,0,0.55,46,168,56),pr(1.2,0,0.55,46,168,56)]) : cutP(ring(0.65,0.55,0.32,0.6,pn,46,168,56,-Math.PI/2+Math.PI/pn));
+        } else {
+          var isC = key === 'cube', dx = isC ? 1 : 1.7, dy = isC ? 1 : 0.85, dz = isC ? 1 : 1.12, bx = isC ? 48 : 36, by = isC ? 168 : 170, bs = isC ? 70 : 54;
+          body += pl === 'vertical' ? cutP([pr(dx/2,0,0,bx,by,bs),pr(dx/2,0,dz,bx,by,bs),pr(dx/2,dy,dz,bx,by,bs),pr(dx/2,dy,0,bx,by,bs)]) : cutP([pr(0,dy/2,0,bx,by,bs),pr(dx,dy/2,0,bx,by,bs),pr(dx,dy/2,dz,bx,by,bs),pr(0,dy/2,dz,bx,by,bs)]);
+        }
+      }
+    }
+    return '<svg class="ws-svg ws-svg-sm" viewBox="8 10 184 176" role="img" aria-label="3-D solid diagram">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -1219,6 +1350,7 @@
       if (type === 'direction_grid') return renderDirectionGrid(props, lang);
       if (type === 'shape_grid') return renderShapeGrid(props, lang, pfx);
       if (type === 'circle_diagram') return renderCircleDiagram(props, lang);
+      if (type === 'solid_id') return renderSolidId(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
