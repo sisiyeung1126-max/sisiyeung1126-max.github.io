@@ -687,14 +687,14 @@
       out.push('<rect x="' + sqX + '" y="' + sqY + '" width="' + sqW + '" height="' + sqW + '" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
       out.push('<circle cx="' + ccx + '" cy="' + ccy + '" r="' + cr + '" fill="#eef6fc" stroke="#0284c7" stroke-width="1.9"/>');
       out.push('<circle cx="' + ccx + '" cy="' + ccy + '" r="2.8" fill="#143a57"/>');
-      out.push('<text x="' + (ccx - 8) + '" y="' + (ccy - 4) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">O</text>');
+      out.push('<text x="' + ccx + '" y="' + (ccy + 14) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">O</text>');
       if (vp.showRadius) {
         out.push('<line x1="' + ccx + '" y1="' + ccy + '" x2="' + (ccx + cr) + '" y2="' + ccy + '" stroke="#b45309" stroke-width="2"/>');
-        out.push('<text x="' + (ccx + cr / 2) + '" y="' + (ccy - 5) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + (vp.radiusCm ? (vp.radiusCm + ' cm') : 'r') + '</text>');
+        out.push('<text x="' + (ccx + cr / 2) + '" y="' + (ccy - 6) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + (vp.radiusCm ? (vp.radiusCm + ' cm') : 'r') + '</text>');
       }
       if (vp.showDiameter) {
         out.push('<line x1="' + sqX + '" y1="' + ccy + '" x2="' + (sqX + sqW) + '" y2="' + ccy + '" stroke="#b45309" stroke-width="1.9" stroke-dasharray="4,2"/>');
-        if (vp.unknown === 'd') out.push('<text x="' + ccx + '" y="' + (ccy - 6) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">d = ?</text>');
+        if (vp.unknown === 'd') out.push('<text x="' + ccx + '" y="' + (ccy - 7) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">d = ?</text>');
       }
       if (vp.sideCm) out.push('<text x="' + ccx + '" y="' + (sqY + sqW + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + vp.sideCm + ' ' + esc(cm) + '</text>');
       else if (vp.unknown === 'side') out.push('<text x="' + ccx + '" y="' + (sqY + sqW + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">? ' + esc(cm) + '</text>');
@@ -711,7 +711,7 @@
       }
       if (vp.showRadius) {
         out.push('<line x1="' + (rx0 + cr2) + '" y1="' + cys + '" x2="' + (rx0 + cr2 * 2) + '" y2="' + cys + '" stroke="#b45309" stroke-width="2"/>');
-        out.push('<text x="' + (rx0 + cr2 * 1.5) + '" y="' + (cys - 5) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + (vp.radiusCm ? (vp.radiusCm + ' cm') : 'r') + '</text>');
+        out.push('<text x="' + (rx0 + cr2) + '" y="' + (ry0 - 6) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + (vp.radiusCm ? ('r = ' + vp.radiusCm + ' cm') : 'r') + '</text>');
       }
       if (vp.rectL) out.push('<text x="' + (rx0 + rw / 2) + '" y="' + (ry0 + rh + 17) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + vp.rectL + ' ' + esc(cm) + '</text>');
       if (vp.rectW) out.push('<text x="' + (rx0 + rw + 6) + '" y="' + (cys + 4) + '" font-size="10" font-weight="800" fill="#143a57">' + vp.rectW + ' ' + esc(cm) + '</text>');
