@@ -1393,6 +1393,109 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="8 10 184 176" role="img" aria-label="3-D solid diagram">' + body + '</svg>';
   }
 
+  function renderDecimalShift(vp, lang) {
+    var raw = String(vp.value == null ? '' : vp.value).trim();
+    var factor = String(vp.factor == null ? '' : vp.factor).trim();
+    if (!raw || !factor) return '';
+    var op = (vp.op === '÷' || vp.op === '/') ? '÷' : '×';
+    var parts = raw.split('.');
+    var intPart = parts[0].replace(/[^0-9]/g, '') || '0';
+    var fracPart = (parts[1] || '').replace(/[^0-9]/g, '');
+    var digitsByPow = {};
+    var i;
+    for (i = 0; i < intPart.length; i++) {
+      digitsByPow[intPart.length - 1 - i] = intPart.charAt(i);
+    }
+    for (i = 0; i < fracPart.length; i++) {
+      digitsByPow[-(i + 1)] = fracPart.charAt(i);
+    }
+    var maxP = Math.max(0, intPart.length - 1);
+    var minP = -fracPart.length;
+    var hiP = Math.max(2, maxP);
+    if (hiP > 3) hiP = 3;
+    var loP = Math.min(-3, minP);
+    if (loP < -4) loP = -4;
+    if (hiP - loP + 1 > 7) {
+      if (op === '÷') hiP = Math.max(maxP, loP + 6);
+      else loP = Math.min(minP, hiP - 6);
+    }
+    var cols = [];
+    for (i = hiP; i >= loP; i--) cols.push(i);
+    var NAMES = {
+      '3': ['千', '千', 'Th'],
+      '2': ['百', '百', 'H'],
+      '1': ['十', '十', 'T'],
+      '0': ['個', '个', 'O'],
+      '-1': ['十分', '十分', '1/10'],
+      '-2': ['百分', '百分', '1/100'],
+      '-3': ['千分', '千分', '1/1000'],
+      '-4': ['萬分', '万分', '1/10000']
+    };
+    var lIdx = lang === 'en' ? 2 : (lang === 'sc' ? 1 : 0);
+    var leftX = 12, topY = 26, gridW = 316, colW = gridW / cols.length;
+    var hdrH = 22, rowH = 26;
+    var body = '';
+    var titleText = lang === 'en'
+      ? ('Place-value shift grid (' + op + ' ' + factor + ')')
+      : (lang === 'sc' ? ('位值移位草稿格（' + op + ' ' + factor + '）') : ('位值移位草稿格（' + op + ' ' + factor + '）'));
+    body += '<text x="12" y="17" font-size="10.5" font-weight="700" fill="#1e3a8a">' + esc(titleText) + '</text>';
+    body += '<rect x="' + (leftX + gridW - 58) + '" y="4" width="58" height="17" rx="8.5" fill="#eef5fc" stroke="#1d567f" stroke-width="1.2"/>';
+    body += '<text x="' + (leftX + gridW - 29) + '" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">' + esc(op + ' ' + factor) + '</text>';
+    body += '<rect x="' + leftX + '" y="' + topY + '" width="' + gridW + '" height="' + hdrH + '" fill="#eef5fc" stroke="#1e3a8a" stroke-width="1.2"/>';
+    body += '<rect x="' + leftX + '" y="' + (topY + hdrH) + '" width="' + gridW + '" height="' + rowH + '" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.2"/>';
+    body += '<rect x="' + leftX + '" y="' + (topY + hdrH + rowH) + '" width="' + gridW + '" height="' + rowH + '" fill="#fafcff" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2"/>';
+    var dotX = null;
+    for (i = 0; i < cols.length; i++) {
+      var p = cols[i];
+      var x = leftX + i * colW;
+      var cx = x + colW / 2;
+      if (i > 0) {
+        var isDotBoundary = (cols[i - 1] === 0 && p === -1);
+        if (isDotBoundary) {
+          dotX = x;
+          body += '<line x1="' + x.toFixed(1) + '" y1="' + topY + '" x2="' + x.toFixed(1) + '" y2="' + (topY + hdrH + rowH * 2) + '" stroke="#b45309" stroke-width="1.6" stroke-dasharray="3 2"/>';
+        } else {
+          body += '<line x1="' + x.toFixed(1) + '" y1="' + topY + '" x2="' + x.toFixed(1) + '" y2="' + (topY + hdrH + rowH * 2) + '" stroke="#94a3b8" stroke-width="0.9"/>';
+        }
+      }
+      var lbl = (NAMES[String(p)] && NAMES[String(p)][lIdx]) || '';
+      body += '<text x="' + cx.toFixed(1) + '" y="' + (topY + 15) + '" text-anchor="middle" font-size="' + (lang === 'en' && p <= -3 ? '8.5' : '9.8') + '" font-weight="700" fill="#1e3a8a">' + esc(lbl) + '</text>';
+      if (digitsByPow[p] !== undefined) {
+        body += '<text x="' + cx.toFixed(1) + '" y="' + (topY + hdrH + 18.5) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f172a">' + esc(digitsByPow[p]) + '</text>';
+      }
+    }
+    if (dotX !== null) {
+      body += '<circle cx="' + dotX.toFixed(1) + '" cy="' + (topY + hdrH + 19) + '" r="2.7" fill="#b45309"/>';
+      body += '<circle cx="' + dotX.toFixed(1) + '" cy="' + (topY + hdrH + rowH + 19) + '" r="2.4" fill="none" stroke="#b45309" stroke-width="1.3"/>';
+    }
+    var aria = lang === 'en' ? 'Decimal place-value shift grid' : (lang === 'sc' ? '小数位值移位表' : '小數位值移位表');
+    return '<svg class="ws-svg" viewBox="0 0 340 108" role="img" aria-label="' + esc(aria) + '">' + body + '</svg>';
+  }
+
+  function renderVerticalDiv(vp, lang) {
+    if (vp.op !== '÷' && vp.op !== '/') return '';
+    var a = String(vp.a == null ? '' : vp.a).trim();
+    var b = String(vp.b == null ? '' : vp.b).trim();
+    if (!a || !b) return '';
+    var hasDecDiv = b.indexOf('.') >= 0;
+    var body = '';
+    body += '<line x1="76" y1="24" x2="188" y2="24" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>';
+    body += '<path d="M 76 30 L 190 30" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
+    body += '<path d="M 76 30 Q 67 45 63 60" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
+    body += '<text x="58" y="53" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18.5" font-weight="800" fill="#0f172a">' + esc(b) + '</text>';
+    body += '<text x="84" y="53" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18.5" font-weight="800" letter-spacing="2" fill="#0f172a">' + esc(a) + '</text>';
+    body += '<line x1="78" y1="68" x2="186" y2="68" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3"/>';
+    body += '<line x1="78" y1="84" x2="186" y2="84" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3"/>';
+    if (hasDecDiv) {
+      var tip = lang === 'en'
+        ? 'Make divisor whole, shift both sides'
+        : (lang === 'sc' ? '先把除数化为整数，两边同步移位' : '先把除數化為整數，兩邊同步移位');
+      body += '<text x="108" y="100" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">' + esc(tip) + '</text>';
+    }
+    var aria = lang === 'en' ? ('Long division workspace: ' + a + ' ÷ ' + b) : ('直式除法草稿：' + a + ' ÷ ' + b);
+    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 216 108" role="img" aria-label="' + esc(aria) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -1407,6 +1510,8 @@
       if (type === 'shape_grid') return renderShapeGrid(props, lang, pfx);
       if (type === 'circle_diagram') return renderCircleDiagram(props, lang);
       if (type === 'solid_id') return renderSolidId(props, lang);
+      if (type === 'decimal_shift') return renderDecimalShift(props, lang);
+      if (type === 'vertical') return renderVerticalDiv(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
