@@ -519,27 +519,121 @@
     var out = [patternDefs(pfx)];
     var unit = loc(vp.unit || '厘米', lang);
     if (vp.mode === 'area_shape') {
-      var sh = vp.shape || 'tri';
+      var sh = vp.shape || 'tri', v = vp.variant || '', unk = vp.unknown || '';
+      var uRaw = vp.unit === 'm' ? '米' : '厘米';
+      var uStr = loc(uRaw, lang);
+      var sqStr = vp.unit === 'm' ? 'm²' : 'cm²';
       var b = vp.base || vp.bottomBase || 8, h = vp.height || 5, tb = vp.topBase || 4;
-      if (sh === 'tri') {
-        out.push('<polygon points="56,96 196,96 144,24" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
-        out.push('<line x1="144" y1="24" x2="144" y2="96" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
-        out.push('<rect x="136" y="88" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
-        out.push('<text x="126" y="112" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + b + ' ' + esc(unit) + '</text>');
-        out.push('<text x="150" y="64" font-size="10.5" font-weight="800" fill="#b45309">' + h + ' ' + esc(unit) + '</text>');
+      var areaLbl = unk ? (loc('面積', lang) + ' ' + vp.area + ' ' + sqStr) : '';
+      if (sh === 'l_shape') {
+        out.push('<rect x="44" y="20" width="144" height="40" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<rect x="44" y="60" width="88" height="38" fill="#e0f2fe" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="44" y1="60" x2="132" y2="60" stroke="#b45309" stroke-width="1.3" stroke-dasharray="4,3"/>');
+        out.push('<text x="116" y="14" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.w1 || 10) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="194" y="44" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.h1 || 4) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="88" y="112" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.w2 || 6) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="138" y="83" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.h2 || 3) + ' ' + esc(uStr) + '</text>');
+      } else if (sh === 'rect_plus_tri') {
+        out.push('<rect x="64" y="56" width="122" height="44" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<polygon points="64,56 186,56 125,16" fill="#e0f2fe" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="125" y1="16" x2="125" y2="56" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
+        out.push('<rect x="125" y="49" width="7" height="7" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<text x="125" y="114" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.w || b) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="192" y="82" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.h1 || 5) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="132" y="42" font-size="9.5" font-weight="800" fill="#b45309">' + (vp.h2 || h) + ' ' + esc(uStr) + '</text>');
+      } else if (sh === 'rect_cut_tri') {
+        out.push('<rect x="50" y="22" width="144" height="76" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<polygon points="134,98 194,98 194,50" fill="#fff8e1" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4,3"/>');
+        out.push('<rect x="187" y="91" width="7" height="7" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<text x="122" y="15" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.w || 10) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="44" y="64" text-anchor="end" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.h || 6) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="164" y="112" text-anchor="middle" font-size="9" font-weight="800" fill="#b45309">' + (vp.triBase || b) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="200" y="78" font-size="9" font-weight="800" fill="#b45309">' + (vp.triH || h) + ' ' + esc(uStr) + '</text>');
+      } else if (sh === 'rect_cut_para') {
+        out.push('<rect x="46" y="20" width="152" height="80" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<polygon points="88,84 148,84 162,40 102,40" fill="#fff8e1" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4,3"/>');
+        out.push('<line x1="102" y1="40" x2="102" y2="84" stroke="#b45309" stroke-width="1.3" stroke-dasharray="3,2"/>');
+        out.push('<rect x="102" y="77" width="7" height="7" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<text x="122" y="14" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.w || 9) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="40" y="64" text-anchor="end" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.h || 6) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="118" y="96" text-anchor="middle" font-size="9" font-weight="800" fill="#b45309">' + (vp.pBase || b) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="108" y="66" font-size="9" font-weight="800" fill="#b45309">' + (vp.pH || h) + ' ' + esc(uStr) + '</text>');
+      } else if (sh === 'rect_path') {
+        out.push('<rect x="46" y="22" width="150" height="78" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<rect x="46" y="50" width="150" height="20" fill="#fff8e1" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
+        out.push('<text x="121" y="15" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.w || 14) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="40" y="64" text-anchor="end" font-size="9.5" font-weight="800" fill="#143a57">' + (vp.h || 9) + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="202" y="64" font-size="9" font-weight="800" fill="#b45309">' + (vp.pathW || 2) + ' ' + esc(uStr) + '</text>');
+      } else if (sh === 'trap_plus_tri') {
+        out.push('<polygon points="44,30 98,30 128,96 28,96" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="44" y1="30" x2="44" y2="96" stroke="#b45309" stroke-width="1.3" stroke-dasharray="4,3"/>');
+        out.push('<rect x="44" y="89" width="7" height="7" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<polygon points="128,96 218,96 174,34" fill="#e0f2fe" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="174" y1="34" x2="174" y2="96" stroke="#b45309" stroke-width="1.3" stroke-dasharray="4,3"/>');
+        out.push('<rect x="174" y="89" width="7" height="7" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<text x="71" y="23" text-anchor="middle" font-size="9" font-weight="800" fill="#143a57">' + tb + '</text>');
+        out.push('<text x="78" y="111" text-anchor="middle" font-size="9" font-weight="800" fill="#143a57">' + (vp.bottomBase || b) + '</text>');
+        out.push('<text x="50" y="68" font-size="9" font-weight="800" fill="#b45309">' + (vp.h1 || h) + '</text>');
+        out.push('<text x="173" y="111" text-anchor="middle" font-size="9" font-weight="800" fill="#143a57">' + (vp.triBase || 6) + '</text>');
+        out.push('<text x="180" y="70" font-size="9" font-weight="800" fill="#b45309">' + (vp.triH || 4) + '</text>');
+      } else if (sh === 'tri') {
+        var bL = unk === 'base' ? '?' : (b + ' ' + esc(uStr));
+        var hL = unk === 'height' ? '?' : (h + ' ' + esc(uStr));
+        if (v === 'obtuse') {
+          out.push('<polygon points="36,96 138,96 184,26" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+          out.push('<line x1="138" y1="96" x2="184" y2="96" stroke="#143a57" stroke-width="1.4" stroke-dasharray="4,3"/>');
+          out.push('<line x1="184" y1="26" x2="184" y2="96" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4,3"/>');
+          out.push('<rect x="176" y="88" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+          out.push('<text x="87" y="112" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + bL + '</text>');
+          out.push('<text x="190" y="64" font-size="10" font-weight="800" fill="#b45309">' + hL + '</text>');
+          if (vp.slant) out.push('<text x="150" y="54" text-anchor="end" font-size="9" font-weight="700" fill="#64748b">' + vp.slant + ' ' + esc(uStr) + '</text>');
+        } else if (v === 'right') {
+          out.push('<polygon points="64,96 186,96 64,26" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+          out.push('<rect x="64" y="88" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+          out.push('<text x="125" y="112" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + bL + '</text>');
+          out.push('<text x="58" y="64" text-anchor="end" font-size="10" font-weight="800" fill="#b45309">' + hL + '</text>');
+          if (vp.slant) out.push('<text x="134" y="54" font-size="9.5" font-weight="700" fill="#64748b">' + vp.slant + ' ' + esc(uStr) + '</text>');
+        } else {
+          out.push('<polygon points="56,96 196,96 140,26" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+          out.push('<line x1="140" y1="26" x2="140" y2="96" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
+          out.push('<rect x="132" y="88" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+          out.push('<text x="126" y="112" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + bL + '</text>');
+          out.push('<text x="146" y="64" font-size="10" font-weight="800" fill="#b45309">' + hL + '</text>');
+          if (vp.slant) out.push('<text x="176" y="54" font-size="9.5" font-weight="700" fill="#64748b">' + vp.slant + ' ' + esc(uStr) + '</text>');
+        }
+        if (areaLbl) out.push('<text x="126" y="16" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0d47a1">' + esc(areaLbl) + '</text>');
       } else if (sh === 'para') {
+        var bP = unk === 'base' ? '?' : (b + ' ' + esc(uStr));
+        var hP = unk === 'height' ? '?' : (h + ' ' + esc(uStr));
         out.push('<polygon points="72,26 192,26 168,94 48,94" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
         out.push('<line x1="72" y1="26" x2="72" y2="94" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
         out.push('<rect x="72" y="86" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
-        out.push('<text x="114" y="110" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + b + ' ' + esc(unit) + '</text>');
-        out.push('<text x="78" y="64" font-size="10.5" font-weight="800" fill="#b45309">' + h + ' ' + esc(unit) + '</text>');
+        out.push('<text x="114" y="110" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + bP + '</text>');
+        out.push('<text x="78" y="64" font-size="10" font-weight="800" fill="#b45309">' + hP + '</text>');
+        if (vp.slant) out.push('<text x="186" y="64" font-size="9.5" font-weight="700" fill="#64748b">' + vp.slant + ' ' + esc(uStr) + '</text>');
+        if (areaLbl) out.push('<text x="128" y="17" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0d47a1">' + esc(areaLbl) + '</text>');
       } else {
-        out.push('<polygon points="84,26 164,26 192,94 56,94" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
-        out.push('<line x1="84" y1="26" x2="84" y2="94" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
-        out.push('<rect x="84" y="86" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
-        out.push('<text x="124" y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + tb + ' ' + esc(unit) + '</text>');
-        out.push('<text x="124" y="110" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + b + ' ' + esc(unit) + '</text>');
-        out.push('<text x="90" y="64" font-size="10" font-weight="800" fill="#b45309">' + h + ' ' + esc(unit) + '</text>');
+        var tT = unk === 'topBase' ? '?' : (tb + ' ' + esc(uStr));
+        var bT = unk === 'bottomBase' ? '?' : (b + ' ' + esc(uStr));
+        var hT = unk === 'height' ? '?' : (h + ' ' + esc(uStr));
+        if (v === 'right_trap') {
+          out.push('<polygon points="68,26 148,26 188,94 68,94" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+          out.push('<rect x="68" y="86" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+          out.push('<rect x="68" y="26" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+          out.push('<text x="108" y="19" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + tT + '</text>');
+          out.push('<text x="128" y="110" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + bT + '</text>');
+          out.push('<text x="62" y="64" text-anchor="end" font-size="10" font-weight="800" fill="#b45309">' + hT + '</text>');
+          if (vp.slant) out.push('<text x="176" y="58" font-size="9.5" font-weight="700" fill="#64748b">' + vp.slant + ' ' + esc(uStr) + '</text>');
+        } else {
+          out.push('<polygon points="84,26 164,26 192,94 56,94" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+          out.push('<line x1="84" y1="26" x2="84" y2="94" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
+          out.push('<rect x="84" y="86" width="8" height="8" fill="none" stroke="#b45309" stroke-width="1.1"/>');
+          out.push('<text x="124" y="19" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + tT + '</text>');
+          out.push('<text x="124" y="110" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + bT + '</text>');
+          out.push('<text x="90" y="64" font-size="10" font-weight="800" fill="#b45309">' + hT + '</text>');
+          if (vp.slant) out.push('<text x="184" y="58" font-size="9.5" font-weight="700" fill="#64748b">' + vp.slant + ' ' + esc(uStr) + '</text>');
+        }
+        if (areaLbl) out.push('<text x="136" y="76" text-anchor="middle" font-size="9" font-weight="800" fill="#0d47a1">' + esc(areaLbl) + '</text>');
       }
       return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Area shape">' + out.join('') + '</svg>';
     }
