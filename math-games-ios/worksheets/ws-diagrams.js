@@ -1003,6 +1003,111 @@
       drawPan(78, lL) + drawPan(222, rL) + '</svg>';
   }
 
+  function renderVolumeLayers(props, lang) {
+    function tV(tc, sc, en) { return lang === 'en' ? en : (lang === 'sc' ? sc : tc); }
+    function iso(i, j, k, hw, hh, d) { return [(i - j) * hw, (i + j) * hh - k * d]; }
+    function pStr(arr) { return arr.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); }
+    function drawOne(cfg, ox, accent) {
+      var L = Number(cfg.length) || 4, W = Number(cfg.width) || 3, H = Number(cfg.height) || 2;
+      var u = cfg.unit === 'm' ? 'm' : 'cm', u2 = u + '²', u3 = u + '³';
+      var unk = cfg.unknown || '', cut = cfg.cutout || null;
+      var maxD = Math.max(L, W, H, 1);
+      var sL = (L === W && W === H) ? 2.8 : Math.max(1.6, Math.min(4.2, 1.2 + (L / maxD) * 2.8));
+      var sW = (L === W && W === H) ? 2.8 : Math.max(1.4, Math.min(3.4, 1.1 + (W / maxD) * 2.2));
+      var sH = (L === W && W === H) ? 2.8 : Math.max(1.3, Math.min(3.2, 1.0 + (H / maxD) * 2.1));
+      var hw = 15, hh = 8.5, d = 14;
+      function P(i, j, k) { var q = iso(i, j, k, hw, hh, d); return [q[0] + ox, q[1]]; }
+      var p000 = P(0,0,0), pL00 = P(sL,0,0), pLW0 = P(sL,sW,0), p0W0 = P(0,sW,0);
+      var p00H = P(0,0,sH), pL0H = P(sL,0,sH), pLWH = P(sL,sW,sH), p0WH = P(0,sW,sH);
+      var fTop = accent ? '#dbeafe' : '#dcfce7', fLeft = accent ? '#93c5fd' : '#86efac', fRight = accent ? '#60a5fa' : '#4ade80';
+      var st = accent ? '#1e40af' : '#166534';
+      var g = '';
+      if (cut && cut.length > 0 && cut.width > 0 && cut.height > 0) {
+        var cL = Math.max(0.65, Math.min(sL * 0.55, sL * (cut.length / L)));
+        var cW = Math.max(0.65, Math.min(sW * 0.55, sW * (cut.width / W)));
+        var cH = Math.max(0.65, Math.min(sH * 0.62, sH * (cut.height / H)));
+        var x0 = sL - cL, y0 = sW - cW, z0 = sH - cH;
+        g += '<polygon points="' + pStr([p0W0, pLW0, P(sL,sW,z0), P(x0,sW,z0), P(x0,sW,sH), p0WH]) + '" fill="' + fLeft + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        g += '<polygon points="' + pStr([pLW0, pL00, pL0H, P(sL,y0,sH), P(sL,y0,z0), P(sL,sW,z0)]) + '" fill="' + fRight + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        g += '<polygon points="' + pStr([p00H, pL0H, P(sL,y0,sH), P(x0,y0,sH), P(x0,sW,sH), p0WH]) + '" fill="' + fTop + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        g += '<polygon points="' + pStr([P(x0,y0,sH), P(x0,sW,sH), P(x0,sW,z0), P(x0,y0,z0)]) + '" fill="' + fRight + '" stroke="' + st + '" stroke-width="1.1"/>';
+        g += '<polygon points="' + pStr([P(x0,y0,sH), P(sL,y0,sH), P(sL,y0,z0), P(x0,y0,z0)]) + '" fill="' + fLeft + '" stroke="' + st + '" stroke-width="1.1"/>';
+        g += '<polygon points="' + pStr([P(x0,y0,z0), P(sL,y0,z0), P(sL,sW,z0), P(x0,sW,z0)]) + '" fill="' + fTop + '" stroke="' + st + '" stroke-width="1.1"/>';
+        [[P(x0,sW,sH), pLWH], [P(sL,y0,sH), pLWH], [P(sL,sW,z0), pLWH]].forEach(function (ln) {
+          g += '<line x1="' + ln[0][0].toFixed(1) + '" y1="' + ln[0][1].toFixed(1) + '" x2="' + ln[1][0].toFixed(1) + '" y2="' + ln[1][1].toFixed(1) + '" stroke="#c2410c" stroke-width="1.4" stroke-dasharray="3.5 2.5"/>';
+        });
+        g += '<text x="' + pLWH[0].toFixed(1) + '" y="' + (pLWH[1] - 4).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#c2410c">' + esc(tV('切去', '切去', 'Cut') + ' ' + cut.length + '·' + cut.width + '·' + cut.height + u) + '</text>';
+      } else {
+        g += '<polygon points="' + pStr([p0WH, pLWH, pLW0, p0W0]) + '" fill="' + fLeft + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        g += '<polygon points="' + pStr([pL0H, pLWH, pLW0, pL00]) + '" fill="' + fRight + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        g += '<polygon points="' + pStr([p00H, pL0H, pLWH, p0WH]) + '" fill="' + fTop + '" stroke="' + st + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        g += '<line x1="' + p000[0].toFixed(1) + '" y1="' + p000[1].toFixed(1) + '" x2="' + p00H[0].toFixed(1) + '" y2="' + p00H[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="3 2.5"/>';
+        g += '<line x1="' + p000[0].toFixed(1) + '" y1="' + p000[1].toFixed(1) + '" x2="' + pL00[0].toFixed(1) + '" y2="' + pL00[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="3 2.5"/>';
+        g += '<line x1="' + p000[0].toFixed(1) + '" y1="' + p000[1].toFixed(1) + '" x2="' + p0W0[0].toFixed(1) + '" y2="' + p0W0[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="3 2.5"/>';
+        // Countable cube subdivision lines for small cm³ solids
+        if (!cfg.baseArea && !unk && u === 'cm' && L <= 6 && W <= 6 && H <= 6 && L * W * H <= 64 && L === Math.floor(L) && W === Math.floor(W) && H === Math.floor(H)) {
+          var ci;
+          for (ci = 1; ci < L; ci++) {
+            var a1 = P(sL * ci / L, 0, sH), b1 = P(sL * ci / L, sW, sH), c1 = P(sL * ci / L, sW, 0);
+            g += '<line x1="' + a1[0].toFixed(1) + '" y1="' + a1[1].toFixed(1) + '" x2="' + b1[0].toFixed(1) + '" y2="' + b1[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.38" stroke-width="0.8"/>';
+            g += '<line x1="' + b1[0].toFixed(1) + '" y1="' + b1[1].toFixed(1) + '" x2="' + c1[0].toFixed(1) + '" y2="' + c1[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.38" stroke-width="0.8"/>';
+          }
+          for (ci = 1; ci < W; ci++) {
+            var a2 = P(0, sW * ci / W, sH), b2 = P(sL, sW * ci / W, sH), c2 = P(sL, sW * ci / W, 0);
+            g += '<line x1="' + a2[0].toFixed(1) + '" y1="' + a2[1].toFixed(1) + '" x2="' + b2[0].toFixed(1) + '" y2="' + b2[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.38" stroke-width="0.8"/>';
+            g += '<line x1="' + b2[0].toFixed(1) + '" y1="' + b2[1].toFixed(1) + '" x2="' + c2[0].toFixed(1) + '" y2="' + c2[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.38" stroke-width="0.8"/>';
+          }
+          for (ci = 1; ci < H; ci++) {
+            var a3 = P(0, sW, sH * ci / H), b3 = P(sL, sW, sH * ci / H), c3 = P(sL, 0, sH * ci / H);
+            g += '<line x1="' + a3[0].toFixed(1) + '" y1="' + a3[1].toFixed(1) + '" x2="' + b3[0].toFixed(1) + '" y2="' + b3[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.38" stroke-width="0.8"/>';
+            g += '<line x1="' + b3[0].toFixed(1) + '" y1="' + b3[1].toFixed(1) + '" x2="' + c3[0].toFixed(1) + '" y2="' + c3[1].toFixed(1) + '" stroke="' + st + '" stroke-opacity="0.38" stroke-width="0.8"/>';
+          }
+        }
+      }
+      var lPt = P(sL / 2, sW, 0), wPt = P(sL, sW / 2, 0), hPt = P(sL, 0, sH / 2);
+      var lT = (unk === 'length' || unk === 'edge') ? ('?' + u) : (L + u);
+      var wT = (unk === 'width' || unk === 'edge') ? ('?' + u) : (W + u);
+      var hT = (unk === 'height' || unk === 'edge') ? ('?' + u) : (H + u);
+      if (cfg.baseArea) {
+        var cTop = P(sL / 2, sW / 2, sH);
+        g += '<text x="' + cTop[0].toFixed(1) + '" y="' + (cTop[1] + 3).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="900" fill="#166534">' + esc(tV('底面積 ', '底面积 ', 'Base ') + cfg.baseArea + u2) + '</text>';
+        g += '<text x="' + (hPt[0] + 6).toFixed(1) + '" y="' + (hPt[1] + 3).toFixed(1) + '" text-anchor="start" font-size="10" font-weight="900" fill="' + (unk === 'height' ? '#b91c1c' : '#143a57') + '">' + esc(hT) + '</text>';
+      } else {
+        g += '<text x="' + (lPt[0] - 5).toFixed(1) + '" y="' + (lPt[1] + 12).toFixed(1) + '" text-anchor="end" font-size="9.8" font-weight="900" fill="' + ((unk === 'length' || unk === 'edge') ? '#b91c1c' : '#143a57') + '">' + esc(lT) + '</text>';
+        g += '<text x="' + (wPt[0] + 5).toFixed(1) + '" y="' + (wPt[1] + 12).toFixed(1) + '" text-anchor="start" font-size="9.8" font-weight="900" fill="' + ((unk === 'width' || unk === 'edge') ? '#b91c1c' : '#143a57') + '">' + esc(wT) + '</text>';
+        g += '<text x="' + (hPt[0] + 6).toFixed(1) + '" y="' + (hPt[1] + 3).toFixed(1) + '" text-anchor="start" font-size="9.8" font-weight="900" fill="' + ((unk === 'height' || unk === 'edge') ? '#b91c1c' : '#143a57') + '">' + esc(hT) + '</text>';
+      }
+      var xs = [p000[0], pL00[0], pLW0[0], p0W0[0], p00H[0], pL0H[0], pLWH[0], p0WH[0]];
+      var ys = [p000[1], pL00[1], pLW0[1], p0W0[1], p00H[1], pL0H[1], pLWH[1], p0WH[1]];
+      var maxY = Math.max.apply(null, ys);
+      if (cfg.givenVol != null) {
+        g += '<text x="' + ox.toFixed(1) + '" y="' + (maxY + 25).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#b91c1c">' + esc(tV('體積 = ', '体积 = ', 'V = ') + cfg.givenVol + ' ' + u3) + '</text>';
+        maxY += 16;
+      }
+      return { svg: g, minX: Math.min.apply(null, xs) - 34, maxX: Math.max.apply(null, xs) + 38, minY: Math.min.apply(null, ys) - 18, maxY: maxY + 20 };
+    }
+    if (Array.isArray(props.parts) && props.parts.length >= 2) {
+      var list = props.parts.slice(0, 3), body = '', ox = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (var pi = 0; pi < list.length; pi++) {
+        if (pi > 0) {
+          body += '<text x="' + (ox - 68).toFixed(1) + '" y="14" text-anchor="middle" font-size="16" font-weight="900" fill="#2f7fbf">+</text>';
+        }
+        var part = list[pi] || {};
+        if (!part.unit && props.unit) part = Object.assign({ unit: props.unit }, part);
+        var res = drawOne(part, ox, pi % 2 === 1);
+        body += res.svg;
+        if (res.minX < minX) minX = res.minX;
+        if (res.maxX > maxX) maxX = res.maxX;
+        if (res.minY < minY) minY = res.minY;
+        if (res.maxY > maxY) maxY = res.maxY;
+        ox += 145;
+      }
+      return '<svg class="ws-svg" viewBox="' + minX.toFixed(1) + ' ' + minY.toFixed(1) + ' ' + (maxX - minX).toFixed(1) + ' ' + (maxY - minY).toFixed(1) + '" role="img" aria-label="Composite 3D solid">' + body + '</svg>';
+    }
+    var r = drawOne(props, 0, false);
+    return '<svg class="ws-svg ws-svg-sm" viewBox="' + r.minX.toFixed(1) + ' ' + r.minY.toFixed(1) + ' ' + (r.maxX - r.minX).toFixed(1) + ' ' + (r.maxY - r.minY).toFixed(1) + '" role="img" aria-label="3D solid">' + r.svg + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -1021,6 +1126,7 @@
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
       if (type === 'quad_id') return renderQuadId(props, lang);
       if (type === 'balance_scale') return renderBalanceScale(props, lang);
+      if (type === 'volume_layers') return renderVolumeLayers(props, lang);
     } catch (e) {
       return '';
     }
