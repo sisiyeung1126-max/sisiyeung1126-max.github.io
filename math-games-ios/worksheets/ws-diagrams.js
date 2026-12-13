@@ -666,32 +666,129 @@
   }
 
   function renderCircleDiagram(vp, lang) {
-    var W = 220, H = 124, cx = 110, cy = 62, r = 42;
+    var W = 220, H = 132, cx = 110, cy = 66, r = 44;
     var out = [];
     var u = loc('厘米', lang);
-    if (vp.shape === 'semicircle') {
-      cy = 84;
+    var cm = (lang === 'en') ? 'cm' : u;
+    var hideL = !!vp.hideLabel, hideN = !!vp.hideNames;
+    var sh = String(vp.shape || 'full');
+    if (sh === 'semicircle') {
+      cy = 88;
       out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
       out.push('<circle cx="' + cx + '" cy="' + cy + '" r="2.8" fill="#143a57"/>');
       if (vp.diameterCm) out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d = ' + vp.diameterCm + ' ' + esc(u) + '</text>');
-    } else if (vp.shape === 'quarter') {
-      cx = 82; cy = 92; r = 52;
+    } else if (sh === 'quarter') {
+      cx = 82; cy = 96; r = 52;
       out.push('<path d="M ' + cx + ' ' + cy + ' L ' + (cx + r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 0 ' + cx + ' ' + (cy - r) + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
       out.push('<rect x="' + cx + '" y="' + (cy - 9) + '" width="9" height="9" fill="none" stroke="#143a57" stroke-width="1.2"/>');
       if (vp.radiusCm) out.push('<text x="' + (cx + r / 2) + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">r = ' + vp.radiusCm + ' ' + esc(u) + '</text>');
-    } else {
+    } else if (sh === 'circle_in_square') {
+      var sqX = 66, sqY = 14, sqW = 88, ccx = sqX + sqW / 2, ccy = sqY + sqW / 2, cr = sqW / 2;
+      out.push('<rect x="' + sqX + '" y="' + sqY + '" width="' + sqW + '" height="' + sqW + '" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<circle cx="' + ccx + '" cy="' + ccy + '" r="' + cr + '" fill="#eef6fc" stroke="#0284c7" stroke-width="1.9"/>');
+      out.push('<circle cx="' + ccx + '" cy="' + ccy + '" r="2.8" fill="#143a57"/>');
+      out.push('<text x="' + (ccx - 8) + '" y="' + (ccy - 4) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">O</text>');
+      if (vp.showRadius) {
+        out.push('<line x1="' + ccx + '" y1="' + ccy + '" x2="' + (ccx + cr) + '" y2="' + ccy + '" stroke="#b45309" stroke-width="2"/>');
+        out.push('<text x="' + (ccx + cr / 2) + '" y="' + (ccy - 5) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + (vp.radiusCm ? (vp.radiusCm + ' cm') : 'r') + '</text>');
+      }
+      if (vp.showDiameter) {
+        out.push('<line x1="' + sqX + '" y1="' + ccy + '" x2="' + (sqX + sqW) + '" y2="' + ccy + '" stroke="#b45309" stroke-width="1.9" stroke-dasharray="4,2"/>');
+        if (vp.unknown === 'd') out.push('<text x="' + ccx + '" y="' + (ccy - 6) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">d = ?</text>');
+      }
+      if (vp.sideCm) out.push('<text x="' + ccx + '" y="' + (sqY + sqW + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + vp.sideCm + ' ' + esc(cm) + '</text>');
+      else if (vp.unknown === 'side') out.push('<text x="' + ccx + '" y="' + (sqY + sqW + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">? ' + esc(cm) + '</text>');
+    } else if (sh === 'circles_in_rect') {
+      var cnt = (vp.count === 3) ? 3 : 2;
+      var cr2 = (cnt === 3) ? 24 : 32;
+      var rw = cnt * cr2 * 2, rh = cr2 * 2;
+      var rx0 = vp.rectW ? 18 : Math.round((W - rw) / 2), ry0 = 24, cys = ry0 + cr2, ci0;
+      out.push('<rect x="' + rx0 + '" y="' + ry0 + '" width="' + rw + '" height="' + rh + '" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
+      for (ci0 = 0; ci0 < cnt; ci0++) {
+        var ccx2 = rx0 + cr2 + ci0 * cr2 * 2;
+        out.push('<circle cx="' + ccx2 + '" cy="' + cys + '" r="' + cr2 + '" fill="#eef6fc" stroke="#0284c7" stroke-width="1.8"/>');
+        out.push('<circle cx="' + ccx2 + '" cy="' + cys + '" r="2.4" fill="#143a57"/>');
+      }
+      if (vp.showRadius) {
+        out.push('<line x1="' + (rx0 + cr2) + '" y1="' + cys + '" x2="' + (rx0 + cr2 * 2) + '" y2="' + cys + '" stroke="#b45309" stroke-width="2"/>');
+        out.push('<text x="' + (rx0 + cr2 * 1.5) + '" y="' + (cys - 5) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + (vp.radiusCm ? (vp.radiusCm + ' cm') : 'r') + '</text>');
+      }
+      if (vp.rectL) out.push('<text x="' + (rx0 + rw / 2) + '" y="' + (ry0 + rh + 17) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + vp.rectL + ' ' + esc(cm) + '</text>');
+      if (vp.rectW) out.push('<text x="' + (rx0 + rw + 6) + '" y="' + (cys + 4) + '" font-size="10" font-weight="800" fill="#143a57">' + vp.rectW + ' ' + esc(cm) + '</text>');
+    } else if (sh === 'touching_circles') {
+      var r1 = Number(vp.r1) || 4, r2 = Number(vp.r2) || 6, sumR = r1 + r2;
+      var p1 = Math.max(22, Math.min(44, Math.round(70 * r1 / sumR)));
+      var p2 = Math.max(22, Math.min(44, Math.round(70 * r2 / sumR)));
+      var x1 = 110 - p1, x2 = 110 + p2, cy2 = 70;
+      out.push('<circle cx="' + x1 + '" cy="' + cy2 + '" r="' + p1 + '" fill="#eef6fc" stroke="#0284c7" stroke-width="1.9"/>');
+      out.push('<circle cx="' + x2 + '" cy="' + cy2 + '" r="' + p2 + '" fill="#fef3c7" stroke="#b45309" stroke-width="1.9"/>');
+      out.push('<line x1="' + x1 + '" y1="' + cy2 + '" x2="' + x2 + '" y2="' + cy2 + '" stroke="#143a57" stroke-width="1.8" stroke-dasharray="4,2"/>');
+      out.push('<circle cx="' + x1 + '" cy="' + cy2 + '" r="2.8" fill="#143a57"/>');
+      out.push('<circle cx="' + x2 + '" cy="' + cy2 + '" r="2.8" fill="#143a57"/>');
+      out.push('<text x="' + x1 + '" y="' + (cy2 - 7) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">A</text>');
+      out.push('<text x="' + x2 + '" y="' + (cy2 - 7) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">B</text>');
+      if (vp.distCm) out.push('<text x="110" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">AB = ' + vp.distCm + ' cm</text>');
+      out.push('<text x="' + (x1 + p1 / 2) + '" y="' + (cy2 + 14) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0284c7">' + r1 + ' cm</text>');
+      out.push('<text x="' + (x2 - p2 / 2) + '" y="' + (cy2 + 14) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + (vp.unknown === 'r2' ? '? cm' : (r2 + ' cm')) + '</text>');
+    } else if (sh === 'tri_in_circle') {
+      var cy3 = 66, R3 = 46, ox = 98, ax = ox + 40, ay = cy3 - 23, bx = ox + 40, by = cy3 + 23;
+      out.push('<circle cx="' + ox + '" cy="' + cy3 + '" r="' + R3 + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<path d="M ' + ox + ',' + cy3 + ' L ' + ax + ',' + ay + ' L ' + bx + ',' + by + ' Z" fill="rgba(234,88,12,0.16)" stroke="#b45309" stroke-width="2"/>');
+      out.push('<line x1="' + ox + '" y1="' + cy3 + '" x2="' + ax + '" y2="' + ay + '" stroke="#0284c7" stroke-width="2.2"/>');
+      out.push('<line x1="' + ox + '" y1="' + cy3 + '" x2="' + bx + '" y2="' + by + '" stroke="#0284c7" stroke-width="2.2"/>');
+      out.push('<circle cx="' + ox + '" cy="' + cy3 + '" r="3" fill="#143a57"/>');
+      out.push('<circle cx="' + ax + '" cy="' + ay + '" r="2.8" fill="#b45309"/>');
+      out.push('<circle cx="' + bx + '" cy="' + by + '" r="2.8" fill="#b45309"/>');
+      out.push('<text x="' + (ox - 8) + '" y="' + (cy3 + 4) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="#143a57">O</text>');
+      out.push('<text x="' + (ax + 6) + '" y="' + (ay - 2) + '" font-size="10.5" font-weight="800" fill="#b45309">A</text>');
+      out.push('<text x="' + (bx + 6) + '" y="' + (by + 9) + '" font-size="10.5" font-weight="800" fill="#b45309">B</text>');
+      if (vp.radiusCm) out.push('<text x="' + (ox + 15) + '" y="' + (cy3 - 17) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0284c7">' + vp.radiusCm + ' cm</text>');
+      if (vp.chordCm) out.push('<text x="' + (ax + 7) + '" y="' + (cy3 + 4) + '" font-size="9.5" font-weight="800" fill="#b45309">' + vp.chordCm + ' cm</text>');
+    } else if (sh === 'fold_center') {
       out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
-      if (vp.innerRadiusCm) {
-        out.push('<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="#ffffff" stroke="#143a57" stroke-width="1.6" stroke-dasharray="3,2"/>');
-      }
-      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="2.8" fill="#143a57"/>');
-      if (vp.showDiameter && !vp.showRadius) {
-        out.push('<line x1="' + (cx - r) + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4,2"/>');
+      out.push('<line x1="' + (cx - r) + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#0284c7" stroke-width="1.9" stroke-dasharray="5,3"/>');
+      out.push('<line x1="' + cx + '" y1="' + (cy - r) + '" x2="' + cx + '" y2="' + (cy + r) + '" stroke="#b45309" stroke-width="1.9" stroke-dasharray="5,3"/>');
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="#b91c1c"/>');
+      out.push('<text x="' + (cx + 9) + '" y="' + (cy - 6) + '" font-size="11" font-weight="800" fill="#b91c1c">' + (hideN ? '?' : 'O') + '</text>');
+    } else {
+      var hasInner = !!(vp.innerRadiusCm || vp.innerRadius);
+      var outN = Number(vp.outerRadius || vp.radiusCm || 0), inN = Number(vp.innerRadiusCm || vp.innerRadius || 0);
+      var rIn = (hasInner && outN > 0 && inN > 0 && inN < outN) ? Math.max(12, Math.min(r - 9, Math.round(r * inN / outN))) : 22;
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      if (hasInner) {
+        out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + rIn + '" fill="#ffffff" stroke="#b45309" stroke-width="1.7" stroke-dasharray="4,2"/>');
+        out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.round(r * 0.7)) + '" y2="' + (cy - Math.round(r * 0.7)) + '" stroke="#047857" stroke-width="2"/>');
+        out.push('<text x="' + (cx + Math.round(r * 0.76)) + '" y="' + (cy - Math.round(r * 0.68)) + '" font-size="10" font-weight="800" fill="#047857">' + (hideL ? 'R' : ('R=' + outN)) + '</text>');
+        out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx - rIn) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2"/>');
+        out.push('<text x="' + (cx - rIn / 2) + '" y="' + (cy + 13) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + (hideL ? 'r' : ('r=' + inN)) + '</text>');
       } else {
-        out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="1.8"/>');
+        if (vp.showDiameter) {
+          out.push('<line x1="' + (cx - r) + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2.2"/>');
+          if (!hideN) out.push('<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + ((!hideL && vp.diameterCm) ? ('d=' + vp.diameterCm) : 'd') + '</text>');
+        }
+        if (vp.showRadius) {
+          if (vp.showDiameter) {
+            out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + 34) + '" y2="' + (cy - 28) + '" stroke="#0284c7" stroke-width="2.2"/>');
+            if (!hideN) out.push('<text x="' + (cx + 18) + '" y="' + (cy - 18) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0284c7">' + ((!hideL && vp.radiusCm) ? ('r=' + vp.radiusCm) : 'r') + '</text>');
+          } else {
+            out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#0284c7" stroke-width="2.2"/>');
+            if (!hideN) out.push('<text x="' + (cx + r / 2) + '" y="' + (cy - 6) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0284c7">' + ((!hideL && vp.radiusCm) ? ('r=' + vp.radiusCm) : 'r') + '</text>');
+          }
+        }
       }
-      if (!vp.hideLabel && vp.radiusCm) {
-        out.push('<text x="' + (cx + r / 2) + '" y="' + (cy - 5) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">r=' + vp.radiusCm + '</text>');
+      if (vp.showChord) {
+        out.push('<line x1="' + (cx - 26) + '" y1="' + (cy - 34) + '" x2="' + (cx + 32) + '" y2="' + (cy - 27) + '" stroke="#7c3aed" stroke-width="2.3"/>');
+        if (!hideL && !hideN) out.push('<text x="' + (cx + 3) + '" y="' + (cy - 37) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#7c3aed">' + (lang === 'en' ? 'chord' : '弦') + '</text>');
+      }
+      if (vp.pointIn) {
+        var px = vp.pointIn === 'on' ? (cx + 31) : (vp.pointIn === 'in' ? (cx + 16) : (cx + 62));
+        var py = vp.pointIn === 'on' ? (cy - 31) : (vp.pointIn === 'in' ? (cy - 12) : (cy - 8));
+        out.push('<circle cx="' + px + '" cy="' + py + '" r="4" fill="#b91c1c" stroke="#ffffff" stroke-width="1.2"/>');
+        out.push('<text x="' + (px + 7) + '" y="' + (py - 4) + '" font-size="10.5" font-weight="800" fill="#b91c1c">' + esc(vp.ptLabel || 'P') + '</text>');
+      }
+      if (vp.showCenter !== false) {
+        out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (vp.highlight === 'center' ? '4.5' : '3') + '" fill="' + (vp.highlight === 'center' ? '#b91c1c' : '#143a57') + '"/>');
+        out.push('<text x="' + (cx - 10) + '" y="' + (cy - 6) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">O</text>');
       }
     }
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Circle diagram">' + out.join('') + '</svg>';
