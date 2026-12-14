@@ -878,7 +878,7 @@
   function renderFractionBar(vp, pfx) {
     var parts = (vp.parts && vp.parts.length) ? vp.parts : [{ numerator: vp.numerator || 1, denominator: vp.denominator || 4 }];
     var p, k, out = [patternDefs(pfx)];
-    if (parts.length === 1 && Number(parts[0].denominator) === 100 && vp.decimalScale) {
+    if (parts.length === 1 && Number(parts[0].denominator) === 100 && (vp.decimalScale || vp.percentGrid)) {
       var n100 = Math.max(0, Math.min(100, Math.round(Number(parts[0].numerator) || 0)));
       var cell = 11, gx = 20, gy = 10, gw = cell * 10, Wg = 150, Hg = 134;
       for (var i = 0; i < 100; i++) {
@@ -888,10 +888,12 @@
       out.push('<line x1="' + (gx + 5 * cell) + '" y1="' + gy + '" x2="' + (gx + 5 * cell) + '" y2="' + (gy + gw) + '" stroke="#143a57" stroke-width="1.3"/>');
       out.push('<line x1="' + gx + '" y1="' + (gy + 5 * cell) + '" x2="' + (gx + gw) + '" y2="' + (gy + 5 * cell) + '" stroke="#143a57" stroke-width="1.3"/>');
       out.push('<rect x="' + gx + '" y="' + gy + '" width="' + gw + '" height="' + gw + '" fill="none" stroke="#143a57" stroke-width="1.6"/>');
-      out.push('<text x="' + (gx + gw / 2) + '" y="' + (gy + gw + 12) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#475569">10 × 10 = 1</text>');
-      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + Wg + ' ' + Hg + '" role="img" aria-label="Decimal hundred grid">' + out.join('') + '</svg>';
+      var gLbl = vp.percentGrid ? '10 × 10 = 100%' : '10 × 10 = 1';
+      out.push('<text x="' + (gx + gw / 2) + '" y="' + (gy + gw + 12) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#475569">' + gLbl + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + Wg + ' ' + Hg + '" role="img" aria-label="' + (vp.percentGrid ? 'Percent hundred grid' : 'Decimal hundred grid') + '">' + out.join('') + '</svg>';
     }
-    var W = 310, barH = 22, gap = 12, extraH = (parts.length === 1 && vp.decimalScale) ? 14 : 0;
+    var hasScale = parts.length === 1 && (vp.decimalScale || vp.percentScale);
+    var W = 310, barH = 22, gap = 12, extraH = hasScale ? 14 : 0;
     var H = parts.length * (barH + gap) + 10 + extraH;
     for (p = 0; p < parts.length; p++) {
       var rawDen = Math.max(1, Number(parts[p].denominator) || 4);
@@ -917,11 +919,12 @@
         out.push('<text x="264" y="' + (y + 15) + '" font-size="11" font-weight="800" fill="#143a57">' + rawNum + '/' + rawDen + '</text>');
       }
     }
-    if (parts.length === 1 && vp.decimalScale) {
+    if (hasScale) {
       var sy = 8 + barH + 12;
-      out.push('<text x="14" y="' + sy + '" text-anchor="start" font-size="9" font-weight="700" fill="#475569">0</text>');
-      out.push('<text x="134" y="' + sy + '" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">0.5</text>');
-      out.push('<text x="254" y="' + sy + '" text-anchor="end" font-size="9" font-weight="700" fill="#475569">1</text>');
+      var s0 = vp.percentScale ? '0%' : '0', s5 = vp.percentScale ? '50%' : '0.5', s1 = vp.percentScale ? '100%' : '1';
+      out.push('<text x="14" y="' + sy + '" text-anchor="start" font-size="9" font-weight="700" fill="#475569">' + s0 + '</text>');
+      out.push('<text x="134" y="' + sy + '" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">' + s5 + '</text>');
+      out.push('<text x="254" y="' + sy + '" text-anchor="end" font-size="9" font-weight="700" fill="#475569">' + s1 + '</text>');
     }
     return '<svg class="ws-svg ws-svg-nl" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Fraction bar">' + out.join('') + '</svg>';
   }
