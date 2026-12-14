@@ -892,6 +892,38 @@
       out.push('<text x="' + (gx + gw / 2) + '" y="' + (gy + gw + 12) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#475569">' + gLbl + '</text>');
       return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + Wg + ' ' + Hg + '" role="img" aria-label="' + (vp.percentGrid ? 'Percent hundred grid' : 'Decimal hundred grid') + '">' + out.join('') + '</svg>';
     }
+    if (parts.length === 1 && Number(parts[0].denominator) === 100 && (vp.changeDir === 'up' || vp.changeDir === 'down')) {
+      var pCh = Math.max(0, Math.min(150, Number(parts[0].numerator) || 0));
+      var Wc = 310, Hc = 62, bx0 = 14, by0 = 20, bh0 = 22;
+      if (vp.changeDir === 'up') {
+        var maxP = Math.max(125, 100 + pCh);
+        var baseW = Math.round((100 / maxP) * 268);
+        var extW = Math.max(16, Math.round((pCh / maxP) * 268));
+        out.push('<rect x="' + bx0 + '" y="' + by0 + '" width="' + baseW + '" height="' + bh0 + '" fill="#eef6fc" stroke="#143a57" stroke-width="1.3"/>');
+        out.push('<text x="' + (bx0 + baseW / 2).toFixed(1) + '" y="' + (by0 + 14.5) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">100%</text>');
+        out.push('<rect x="' + (bx0 + baseW) + '" y="' + by0 + '" width="' + extW + '" height="' + bh0 + '" fill="url(#' + pfx + 'p1)" stroke="#143a57" stroke-width="1.3"/>');
+        out.push('<text x="' + (bx0 + baseW + extW / 2).toFixed(1) + '" y="' + (by0 - 5) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#143a57">+' + pCh + '%</text>');
+        out.push('<line x1="' + bx0 + '" y1="' + (by0 + bh0) + '" x2="' + bx0 + '" y2="' + (by0 + bh0 + 4) + '" stroke="#475569" stroke-width="1"/>');
+        out.push('<line x1="' + (bx0 + baseW) + '" y1="' + (by0 + bh0) + '" x2="' + (bx0 + baseW) + '" y2="' + (by0 + bh0 + 4) + '" stroke="#143a57" stroke-width="1.2"/>');
+        out.push('<text x="' + bx0 + '" y="' + (by0 + bh0 + 15) + '" text-anchor="start" font-size="9" font-weight="700" fill="#475569">0%</text>');
+        out.push('<text x="' + (bx0 + baseW) + '" y="' + (by0 + bh0 + 15) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#143a57">100%</text>');
+      } else {
+        var fullW = 248;
+        var cutP = Math.min(100, pCh);
+        var cutW = Math.max(12, Math.round((cutP / 100) * fullW));
+        var keepW = Math.max(0, fullW - cutW);
+        if (keepW > 0) {
+          out.push('<rect x="' + bx0 + '" y="' + by0 + '" width="' + keepW + '" height="' + bh0 + '" fill="url(#' + pfx + 'p1)" stroke="#143a57" stroke-width="1.3"/>');
+        }
+        out.push('<rect x="' + (bx0 + keepW) + '" y="' + by0 + '" width="' + cutW + '" height="' + bh0 + '" fill="#ffffff" stroke="#143a57" stroke-width="1.3" stroke-dasharray="4,2.5"/>');
+        out.push('<line x1="' + (bx0 + keepW + 3) + '" y1="' + (by0 + bh0 - 3) + '" x2="' + (bx0 + fullW - 3) + '" y2="' + (by0 + 3) + '" stroke="#64748b" stroke-width="0.9"/>');
+        out.push('<text x="' + (bx0 + keepW + cutW / 2).toFixed(1) + '" y="' + (by0 - 5) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#143a57">−' + cutP + '%</text>');
+        out.push('<text x="' + bx0 + '" y="' + (by0 + bh0 + 15) + '" text-anchor="start" font-size="9" font-weight="700" fill="#475569">0%</text>');
+        out.push('<text x="' + (bx0 + fullW / 2) + '" y="' + (by0 + bh0 + 15) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">50%</text>');
+        out.push('<text x="' + (bx0 + fullW) + '" y="' + (by0 + bh0 + 15) + '" text-anchor="end" font-size="9" font-weight="800" fill="#143a57">100%</text>');
+      }
+      return '<svg class="ws-svg ws-svg-nl" viewBox="0 0 ' + Wc + ' ' + Hc + '" role="img" aria-label="Percent change bar">' + out.join('') + '</svg>';
+    }
     var hasScale = parts.length === 1 && (vp.decimalScale || vp.percentScale);
     var W = 310, barH = 22, gap = 12, extraH = hasScale ? 14 : 0;
     var H = parts.length * (barH + gap) + 10 + extraH;
