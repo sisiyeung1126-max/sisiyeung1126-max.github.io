@@ -1168,10 +1168,14 @@
     }
     var lx = Number(props.leftX) || 0, lc = Number(props.leftC) || 0;
     var rx = Number(props.rightX) || 0, rc = Number(props.rightC) || 0;
-    if (lx === 1 && lc === 0 && rx === 0 && rc === 0) return '';
+    var expandN = (Number(props.expandN) || 0) >= 2 ? (Number(props.expandN) | 0) : 0;
+    var expandC = Number(props.expandC) || 0;
+    var groups = Array.isArray(props.leftXGroups) && props.leftXGroups.length >= 2 ? props.leftXGroups : null;
+    var combineOp = props.combineOp || '+';
+    if (!expandN && !groups && lx === 1 && lc === 0 && rx === 0 && rc === 0) return '';
     function panItems(xn, cn) {
       var arr = [], k;
-      for (k = 0; k < Math.min(xn, 9); k++) arr.push({ t: 'x' });
+      for (k = 0; k < Math.min(xn, 9); k++) arr.push({ t: 'x', g: 0 });
       if (cn > 14) {
         for (k = 0; k < Math.floor(cn / 10); k++) arr.push({ t: '10' });
         for (k = 0; k < (cn % 10); k++) arr.push({ t: '1' });
@@ -1188,18 +1192,68 @@
       }
       return arr;
     }
-    var lL = panItems(lx, lc), rL = panItems(rx, rc);
-    var rows = Math.max(1, Math.ceil(lL.length / 5), Math.ceil(rL.length / 5));
-    var BY = 24, pY = Math.max(88, BY + 18 + 28 + (rows - 1) * 20), bY = pY + 34, H = bY + 12;
+    function groupedItems(grps, op, cn) {
+      var arr = [], gi, k, isSub = (op === '−' || op === '-');
+      for (gi = 0; gi < grps.length; gi++) {
+        if (gi > 0) arr.push({ t: 'sep', op: isSub ? '−' : '+' });
+        var cnt = Math.min(Number(grps[gi]) || 0, 9);
+        for (k = 0; k < cnt; k++) arr.push({ t: 'x', g: gi, sub: gi > 0 && isSub });
+      }
+      if (cn !== 0) {
+        var extra = panItems(0, cn);
+        for (k = 0; k < extra.length; k++) arr.push(extra[k]);
+      }
+      return arr;
+    }
+    var lL = groups ? groupedItems(groups, combineOp, lc) : panItems(lx, lc);
+    var rL = panItems(rx, rc);
+    var lRows = Math.max(1, Math.ceil(lL.length / 5)), rRows = Math.max(1, Math.ceil(rL.length / 5));
+    var rows = Math.max(lRows, rRows);
+    var BY = 24;
+    var pY = expandN
+      ? Math.max(96, BY + 16 + Math.max(expandN * 25 + 14, (rRows - 1) * 20 + 30))
+      : Math.max(88, BY + 18 + 28 + (rows - 1) * 20);
+    var bY = pY + 34, H = bY + 12;
+    function drawParenPan(cx, copies, innerC) {
+      var g = '<line x1="' + cx + '" y1="' + BY + '" x2="' + cx + '" y2="' + (pY - 9) + '" stroke="#546e7a" stroke-width="2.2"/>' +
+        '<ellipse cx="' + cx + '" cy="' + pY + '" rx="64" ry="9" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>';
+      var neg = innerC < 0, absC = Math.abs(innerC), cmp = absC > 5, maxD = Math.min(absC, 5);
+      var rowH = 25, top = pY - 12 - copies * rowH, gi, k;
+      for (gi = 0; gi < copies; gi++) {
+        var w = Math.min(124, cmp ? 68 : (25 + maxD * 18 + 7)), gx = cx - w / 2, by = top + gi * rowH, bx = gx + 5;
+        g += '<rect x="' + gx + '" y="' + by + '" width="' + w + '" height="22" rx="6" fill="#f8fafc" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4 2"/>';
+        g += '<rect x="' + bx + '" y="' + (by + 2.5) + '" width="17" height="17" rx="4" fill="#1976d2" stroke="#0d47a1" stroke-width="1.3"/>' +
+          '<text x="' + (bx + 8.5) + '" y="' + (by + 15) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">' + esc(vn) + '</text>';
+        if (cmp) {
+          g += '<text x="' + (bx + 41) + '" y="' + (by + 15) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="' + (neg ? '#1d4ed8' : '#b45309') + '">' + (neg ? '− ' : '+ ') + absC + '</text>';
+        } else {
+          for (k = 0; k < maxD; k++) {
+            var dx = gx + 33 + k * 18;
+            g += neg
+              ? '<circle cx="' + dx + '" cy="' + (by + 11) + '" r="7.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3" stroke-dasharray="3 2"/><text x="' + dx + '" y="' + (by + 14.5) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="#1d4ed8">−</text>'
+              : '<circle cx="' + dx + '" cy="' + (by + 11) + '" r="7.5" fill="#fde68a" stroke="#d97706" stroke-width="1.3"/><text x="' + dx + '" y="' + (by + 14.5) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#143a57">1</text>';
+          }
+        }
+      }
+      return g;
+    }
     function drawPan(cx, list) {
       var g = '<line x1="' + cx + '" y1="' + BY + '" x2="' + cx + '" y2="' + (pY - 9) + '" stroke="#546e7a" stroke-width="2.2"/>' +
         '<ellipse cx="' + cx + '" cy="' + pY + '" rx="62" ry="9" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>';
       for (var i = 0; i < list.length; i++) {
         var r = Math.floor(i / 5), c2 = i % 5, rc2 = Math.min(5, list.length - r * 5);
         var bx = cx - (rc2 * 22) / 2 + c2 * 22 + 1, by = pY - 26 - r * 20, it = list[i];
-        if (it.t === 'x') {
-          g += '<rect x="' + bx + '" y="' + by + '" width="18" height="17" rx="4" fill="#1976d2" stroke="#0d47a1" stroke-width="1.4"/>' +
-            '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">' + esc(vn) + '</text>';
+        if (it.t === 'sep') {
+          g += '<text x="' + (bx + 9) + '" y="' + (by + 13) + '" text-anchor="middle" font-size="13.5" font-weight="900" fill="#b91c1c">' + esc(it.op || '+') + '</text>';
+        } else if (it.t === 'x') {
+          if (it.sub) {
+            g += '<rect x="' + bx + '" y="' + by + '" width="18" height="17" rx="4" fill="#f3e8ff" stroke="#6b21a8" stroke-width="1.4" stroke-dasharray="3 2"/>' +
+              '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#6b21a8">' + esc(vn) + '</text>';
+          } else {
+            var xFill = it.g === 1 ? '#5e35b1' : '#1976d2', xStroke = it.g === 1 ? '#311b92' : '#0d47a1';
+            g += '<rect x="' + bx + '" y="' + by + '" width="18" height="17" rx="4" fill="' + xFill + '" stroke="' + xStroke + '" stroke-width="1.4"/>' +
+              '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">' + esc(vn) + '</text>';
+          }
         } else if (it.t === '10') {
           g += '<rect x="' + (bx - 1) + '" y="' + by + '" width="20" height="17" rx="4" fill="#fbbf24" stroke="#d97706" stroke-width="1.4"/>' +
             '<text x="' + (bx + 9) + '" y="' + (by + 12.5) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#143a57">10</text>';
@@ -1221,7 +1275,7 @@
       '<circle cx="150" cy="' + BY + '" r="5" fill="#143a57"/>' +
       '<polygon points="150,' + BY + ' 135,' + bY + ' 165,' + bY + '" fill="#94a3b8" stroke="#143a57" stroke-width="1.8"/>' +
       '<rect x="116" y="' + bY + '" width="68" height="7" rx="3" fill="#143a57"/>' +
-      drawPan(78, lL) + drawPan(222, rL) + '</svg>';
+      (expandN ? drawParenPan(78, expandN, expandC) : drawPan(78, lL)) + drawPan(222, rL) + '</svg>';
   }
 
   function renderVolumeLayers(props, lang) {
