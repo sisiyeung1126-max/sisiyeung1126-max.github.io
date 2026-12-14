@@ -431,51 +431,107 @@
   function renderProtractor(vp) {
     var deg = Number(vp.angle);
     if (isNaN(deg)) deg = 60;
-    var W = 320, H = 148, cx = 160, cy = 128, R = 96;
-    var out = [];
-    if (vp.labels && vp.labels.vertex) {
-      // Angle naming diagram (vertex + two labeled rays)
-      var rad = (deg * Math.PI) / 180;
-      var rx = cx + 82 * Math.cos(rad), ry = cy - 82 * Math.sin(rad);
-      out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + 88) + '" y2="' + cy + '" stroke="#143a57" stroke-width="2.2"/>');
-      out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + rx.toFixed(1) + '" y2="' + ry.toFixed(1) + '" stroke="#143a57" stroke-width="2.2"/>');
-      var ar = 26, ax = cx + ar * Math.cos(rad), ay = cy - ar * Math.sin(rad);
-      out.push('<path d="M ' + (cx + ar) + ' ' + cy + ' A ' + ar + ' ' + ar + ' 0 ' + (deg > 180 ? 1 : 0) + ' 0 ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + '" fill="none" stroke="#2f7fbf" stroke-width="1.8"/>');
-      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="#143a57"/>');
-      out.push('<text x="' + (cx - 12) + '" y="' + (cy + 14) + '" font-size="12" font-weight="900" fill="#143a57">' + esc(vp.labels.vertex) + '</text>');
-      out.push('<text x="' + (cx + 94) + '" y="' + (cy + 4) + '" font-size="12" font-weight="900" fill="#143a57">' + esc(vp.labels.zero || 'A') + '</text>');
-      out.push('<text x="' + (rx + (rx < cx ? -14 : 8)).toFixed(1) + '" y="' + (ry - 6).toFixed(1) + '" font-size="12" font-weight="900" fill="#143a57">' + esc(vp.labels.ray || 'C') + '</text>');
-      return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Angle diagram">' + out.join('') + '</svg>';
+    if (deg < 0) deg = 0;
+    if (deg > 360) deg = 360;
+    var startAng = typeof vp.startAngle === 'number' ? vp.startAngle : 0;
+    var hideScale = !!vp.hideScale || !!(vp.labels && vp.labels.vertex);
+    var extraRay = typeof vp.extraRay === 'number' ? vp.extraRay : null;
+    var isReflexDraw = (deg > 180) || !!vp.reflexPrompt;
+    var isLeftOuter = (!hideScale && startAng === 180 && deg <= 180);
+    var isOffsetBase = (!hideScale && startAng > 0 && startAng < 180 && (startAng + deg) <= 180);
+
+    var W = 320, H = isReflexDraw ? 184 : 158;
+    var cx = 160, cy = hideScale ? (deg > 180 ? 102 : 126) : 134;
+    var R = hideScale ? 80 : 108;
+    if (hideScale && deg > 180) { H = 190; R = 74; }
+
+    function pt(r, d) {
+      var a = (d * Math.PI) / 180;
+      return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
     }
-    // Semicircular protractor body
-    out.push('<path d="M ' + (cx - R) + ' ' + cy + ' A ' + R + ' ' + R + ' 0 0 1 ' + (cx + R) + ' ' + cy + ' Z" fill="#f8fbff" stroke="#143a57" stroke-width="1.5"/>');
-    out.push('<path d="M ' + (cx - 56) + ' ' + cy + ' A 56 56 0 0 1 ' + (cx + 56) + ' ' + cy + '" fill="none" stroke="#cbd5e1" stroke-width="0.9"/>');
-    var a;
-    for (a = 0; a <= 180; a += 5) {
-      var rRad = (a * Math.PI) / 180;
-      var len = (a % 10 === 0) ? 10 : 5;
-      var x1 = cx + R * Math.cos(rRad), y1 = cy - R * Math.sin(rRad);
-      var x2 = cx + (R - len) * Math.cos(rRad), y2 = cy - (R - len) * Math.sin(rRad);
-      out.push('<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#334155" stroke-width="' + (a % 10 === 0 ? '1.1' : '0.6') + '"/>');
-      if (a % 20 === 0) {
-        var tx = cx + (R - 20) * Math.cos(rRad), ty = cy - (R - 20) * Math.sin(rRad) + 3;
-        if (a === 0 || a === 180) ty = cy - 4;
-        out.push('<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" font-size="8.2" font-weight="700" fill="#1e293b">' + a + '</text>');
+    function arcPath(r, fromD, toD, large, sweep) {
+      var p1 = pt(r, fromD), p2 = pt(r, toD);
+      return 'M ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) +
+        ' A ' + r + ' ' + r + ' 0 ' + large + ' ' + sweep + ' ' +
+        p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+
+    var out = [];
+    if (!hideScale) {
+      out.push('<path d="M ' + (cx - R) + ' ' + cy + ' A ' + R + ' ' + R + ' 0 0 1 ' + (cx + R) + ' ' + cy + ' Z" fill="#f8fbff" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<path d="M ' + (cx - 60) + ' ' + cy + ' A 60 60 0 0 1 ' + (cx + 60) + ' ' + cy + '" fill="none" stroke="#cbd5e1" stroke-width="0.9"/>');
+      var a;
+      for (a = 0; a <= 180; a += 5) {
+        var isMajor = (a % 10 === 0);
+        var p1 = pt(R, a), p2 = pt(R - (isMajor ? 10 : 5), a);
+        out.push('<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="#334155" stroke-width="' + (isMajor ? '1.1' : '0.6') + '"/>');
+        if (isMajor) {
+          var outVal = 180 - a;
+          var pOut = pt(R - 18, a);
+          var outY = (a === 0 || a === 180) ? (cy - 4) : (pOut[1] + 3);
+          out.push('<text x="' + pOut[0].toFixed(1) + '" y="' + outY.toFixed(1) + '" text-anchor="middle" font-size="7.2" font-weight="' + (isLeftOuter ? '800' : '600') + '" fill="' + (isLeftOuter ? '#0f172a' : '#64748b') + '">' + outVal + '</text>');
+          if (a >= 10 && a <= 170) {
+            var pIn = pt(R - 31, a);
+            out.push('<text x="' + pIn[0].toFixed(1) + '" y="' + (pIn[1] + 3).toFixed(1) + '" text-anchor="middle" font-size="7.2" font-weight="' + (!isLeftOuter ? '800' : '600') + '" fill="' + (!isLeftOuter ? '#1565c0' : '#94a3b8') + '">' + a + '</text>');
+          }
+        }
       }
     }
-    // Base ray & target angle ray
-    var clamped = Math.max(0, Math.min(180, deg));
-    var tRad = (clamped * Math.PI) / 180;
-    var tx2 = cx + (R + 10) * Math.cos(tRad), ty2 = cy - (R + 10) * Math.sin(tRad);
-    out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R + 10) + '" y2="' + cy + '" stroke="#143a57" stroke-width="2.2"/>');
-    out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + tx2.toFixed(1) + '" y2="' + ty2.toFixed(1) + '" stroke="#b45309" stroke-width="2.3"/>');
-    var arcR = 34, ax2 = cx + arcR * Math.cos(tRad), ay2 = cy - arcR * Math.sin(tRad);
-    out.push('<path d="M ' + (cx + arcR) + ' ' + cy + ' A ' + arcR + ' ' + arcR + ' 0 0 0 ' + ax2.toFixed(1) + ' ' + ay2.toFixed(1) + '" fill="rgba(47,127,191,.15)" stroke="#2f7fbf" stroke-width="1.6"/>');
-    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="3.2" fill="#143a57"/>');
-    if (!vp.hideLabel) {
-      out.push('<text x="' + cx + '" y="' + (cy - 40) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#b45309">' + deg + '°</text>');
+
+    var baseDeg = isLeftOuter ? 180 : (isOffsetBase ? startAng : 0);
+    var rayDeg;
+    if (isLeftOuter) rayDeg = 180 - deg;
+    else if (isOffsetBase) rayDeg = startAng + deg;
+    else if (hideScale) rayDeg = deg === 360 ? 0 : deg;
+    else rayDeg = deg > 180 ? (360 - deg) : deg;
+
+    var rayLen = hideScale ? R : (R + 8);
+    var bPt = pt(rayLen, baseDeg), mPt = pt(rayLen, rayDeg);
+    var arcR = hideScale ? 26 : 34;
+
+    if (Array.isArray(vp.arcRange) && vp.arcRange.length === 2) {
+      var sp = vp.arcRange[1] - vp.arcRange[0];
+      if (sp < 0) sp += 360;
+      out.push('<path d="' + arcPath(arcR, vp.arcRange[0], vp.arcRange[1], sp > 180 ? 1 : 0, 0) + '" fill="none" stroke="#b91c1c" stroke-width="2.1"/>');
+    } else if (deg === 360) {
+      out.push('<path d="M ' + (cx + 28) + ' ' + cy + ' A 28 28 0 1 0 ' + (cx - 28) + ' ' + cy + ' A 28 28 0 1 0 ' + (cx + 28) + ' ' + cy + '" fill="none" stroke="#b91c1c" stroke-width="2.1"/>');
+    } else if (isLeftOuter) {
+      out.push('<path d="' + arcPath(arcR, 180, rayDeg, 0, 1) + '" fill="none" stroke="#b91c1c" stroke-width="2.1"/>');
+    } else if (isOffsetBase) {
+      out.push('<path d="' + arcPath(arcR, baseDeg, rayDeg, 0, 0) + '" fill="none" stroke="#b91c1c" stroke-width="2.1"/>');
+    } else if (vp.reflexPrompt && deg <= 180) {
+      out.push('<path d="' + arcPath(32, 0, rayDeg, 0, 0) + '" fill="none" stroke="#1565c0" stroke-width="2.1"/>');
+      out.push('<path d="' + arcPath(23, 0, rayDeg, 1, 1) + '" fill="none" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4 3"/>');
+      out.push('<text x="' + cx + '" y="' + (cy + 36) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#b91c1c">?°</text>');
+    } else if (deg > 180) {
+      out.push('<path d="' + arcPath(28, 0, rayDeg, 1, hideScale ? 0 : 1) + '" fill="none" stroke="#b91c1c" stroke-width="2.1"/>');
+    } else {
+      out.push('<path d="' + arcPath(arcR, 0, rayDeg, 0, 0) + '" fill="none" stroke="#2f7fbf" stroke-width="1.9"/>');
     }
-    return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Protractor">' + out.join('') + '</svg>';
+
+    out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + bPt[0].toFixed(1) + '" y2="' + bPt[1].toFixed(1) + '" stroke="#143a57" stroke-width="2.3" stroke-linecap="round"/>');
+    if (extraRay != null) {
+      var ePt = pt(rayLen, extraRay);
+      out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + ePt[0].toFixed(1) + '" y2="' + ePt[1].toFixed(1) + '" stroke="#0f766e" stroke-width="2.1" stroke-linecap="round"/>');
+    }
+    out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + mPt[0].toFixed(1) + '" y2="' + mPt[1].toFixed(1) + '" stroke="#b45309" stroke-width="2.3" stroke-linecap="round"/>');
+    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="3.4" fill="#143a57"/>');
+
+    if (vp.labels && vp.labels.vertex) {
+      var lb0 = pt(rayLen + 11, baseDeg), lbr = pt(rayLen + 11, rayDeg);
+      out.push('<text x="' + (cx - 4) + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#143a57">' + esc(vp.labels.vertex) + '</text>');
+      out.push('<text x="' + lb0[0].toFixed(1) + '" y="' + (lb0[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#143a57">' + esc(vp.labels.zero || 'A') + '</text>');
+      out.push('<text x="' + lbr[0].toFixed(1) + '" y="' + (lbr[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#b45309">' + esc(vp.labels.ray || 'C') + '</text>');
+      if (extraRay != null && vp.labels.mid) {
+        var lbe = pt(rayLen + 11, extraRay);
+        out.push('<text x="' + lbe[0].toFixed(1) + '" y="' + (lbe[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#0f766e">' + esc(vp.labels.mid) + '</text>');
+      }
+    }
+    if (!vp.hideLabel) {
+      out.push('<text x="' + cx + '" y="' + (cy - 42) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#b45309">' + deg + '°</text>');
+    }
+    var aria = hideScale ? 'Angle diagram' : 'Protractor';
+    return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + aria + '">' + out.join('') + '</svg>';
   }
 
   function renderSymmetry(vp) {
