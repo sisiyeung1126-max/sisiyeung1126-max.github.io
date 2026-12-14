@@ -1018,21 +1018,174 @@
   }
 
   function renderWaterDisplacement(vp, lang, pfx) {
-    var W = 280, H = 122;
+    var tL = function (zh, sc, en) { return lang === 'en' ? en : (lang === 'sc' ? (sc || zh) : zh); };
+    var mode = vp.mode || (vp.l2 ? 'tank2' : (vp.overflow != null ? 'bucket' : ((vp.l && vp.w) || vp.baseArea ? 'tank' : 'cylinder')));
+    if (mode === 'multi') mode = ((vp.l && vp.w) || vp.baseArea) ? 'tank' : 'cylinder';
+    var hide = vp.hideLabel !== false;
     var out = [patternDefs(pfx)];
-    var bef = Number(vp.before || vp.h1 || 200), aft = Number(vp.after || vp.h2 || 350);
-    var mx = Math.max(aft * 1.2, 100);
-    var drawCyl = function (x, lvl, label, hasObj) {
+
+    function drawBalls(cx, by, cnt, kind) {
+      if (kind === 'wood') {
+        out.push('<rect x="' + (cx - 14) + '" y="' + (by - 12) + '" width="28" height="14" rx="3" fill="#fef3c7" stroke="#92400e" stroke-width="1.4"/>');
+        return;
+      }
+      if (cnt > 1 || kind === 'marble') {
+        var n = Math.min(6, Math.max(1, Number(cnt) || 1));
+        var r = n > 4 ? 5.2 : 6.4;
+        for (var i = 0; i < n; i++) {
+          var row = Math.floor(i / 3), col = i % 3, inR = row === Math.floor((n - 1) / 3) ? ((n - 1) % 3) + 1 : 3;
+          var x = cx + (col - (inR - 1) / 2) * (r * 2.2), y = by - r - 2 - row * (r * 1.9);
+          out.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="#475569" stroke="#143a57" stroke-width="1.1"/>');
+        }
+        return;
+      }
+      if (kind === 'iron') {
+        out.push('<rect x="' + (cx - 12) + '" y="' + (by - 18) + '" width="24" height="16" rx="2" fill="#64748b" stroke="#143a57" stroke-width="1.3"/>');
+        return;
+      }
+      out.push('<ellipse cx="' + cx + '" cy="' + (by - 9) + '" rx="14" ry="8" fill="#64748b" stroke="#143a57" stroke-width="1.2"/>');
+    }
+
+    if (mode === 'tank2') {
+      var l1 = Number(vp.l || 20), w1 = Number(vp.w || 10), h1 = Number(vp.h1 || 10);
+      var l2 = Number(vp.l2 || 15), w2 = Number(vp.w2 || 10), sc = Number(vp.scoop || 0), scU = vp.scoopUnit || 'L';
+      out.push('<rect x="16" y="24" width="84" height="72" rx="3" fill="#fff" stroke="#143a57" stroke-width="1.8"/>');
+      out.push('<rect x="17" y="48" width="82" height="47" fill="url(#' + pfx + 'p1)" stroke="#2f7fbf" stroke-width="1"/>');
+      out.push('<text x="58" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + esc(tL('甲缸', '甲缸', 'Tank A')) + '</text>');
+      out.push('<text x="58" y="76" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(tL('水深 ' + h1 + ' cm', '水深 ' + h1 + ' cm', 'h=' + h1 + 'cm')) + '</text>');
+      out.push('<text x="58" y="111" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0369a1">' + esc(l1 + '×' + w1 + ' cm') + '</text>');
+      out.push('<path d="M108,54 Q140,28 170,54" fill="none" stroke="#143a57" stroke-width="2" stroke-linecap="round"/>');
+      out.push('<polygon points="174,57 164,56 170,48" fill="#143a57"/>');
+      if (sc > 0) {
+        out.push('<text x="140" y="24" text-anchor="middle" font-size="8.8" font-weight="800" fill="#b45309">' + esc(tL('舀走 ' + sc + ' ' + scU, '舀走 ' + sc + ' ' + scU, '−' + sc + ' ' + scU)) + '</text>');
+        out.push('<text x="140" y="36" text-anchor="middle" font-size="8.5" font-weight="700" fill="#143a57">' + esc(tL('餘水倒入', '余水倒入', 'pour rest')) + '</text>');
+      } else {
+        out.push('<text x="140" y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#143a57">' + esc(tL('全倒入', '全倒入', 'Pour all')) + '</text>');
+      }
+      out.push('<rect x="180" y="24" width="84" height="72" rx="3" fill="#fff" stroke="#143a57" stroke-width="1.8"/>');
+      out.push('<rect x="181" y="42" width="82" height="53" fill="url(#' + pfx + 'p2)" stroke="#2f7fbf" stroke-width="1"/>');
+      out.push('<text x="222" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + esc(tL('乙缸', '乙缸', 'Tank B')) + '</text>');
+      out.push('<text x="222" y="72" text-anchor="middle" font-size="10" font-weight="900" fill="#b45309">' + esc(hide ? tL('水深 ? cm', '水深 ? cm', 'h=? cm') : (vp.h2 + ' cm')) + '</text>');
+      out.push('<text x="222" y="111" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0369a1">' + esc(l2 + '×' + w2 + ' cm') + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 280 124" role="img" aria-label="Two-tank water pouring">' + out.join('') + '</svg>';
+    }
+
+    if (mode === 'bucket') {
+      var sp = Number(vp.spout || 500), wt = vp.water != null ? Number(vp.water) : sp, ov = Number(vp.overflow || 150);
+      var gap = Math.max(0, sp - wt), hasG = gap > 0, cnt = Number(vp.count || 1);
+      var bx = 24, by = 16, bw = 88, bh = 88, sy = 40, gH = hasG ? 20 : 0;
+      out.push('<path d="M' + bx + ',' + by + ' V' + (by + bh) + ' H' + (bx + bw) + ' V' + (sy + 6) + ' L' + (bx + bw + 26) + ',' + (sy + 18) + ' L' + (bx + bw + 23) + ',' + (sy + 24) + ' L' + (bx + bw) + ',' + (sy + 13) + ' V' + by + '" fill="#fff" stroke="#143a57" stroke-width="1.9" stroke-linejoin="round"/>');
+      out.push('<rect x="' + (bx + 1.5) + '" y="' + (sy + gH) + '" width="' + (bw - 3) + '" height="' + (by + bh - sy - gH - 1.5) + '" fill="url(#' + pfx + 'p1)"/>');
+      if (hasG) {
+        out.push('<rect x="' + (bx + 1.5) + '" y="' + sy + '" width="' + (bw - 3) + '" height="' + gH + '" fill="#fef3c7" stroke="#b45309" stroke-width="1.2" stroke-dasharray="3 2"/>');
+        out.push('<text x="' + (bx + bw / 2) + '" y="' + (sy + 13) + '" text-anchor="middle" font-size="8.8" font-weight="800" fill="#92400e">' + esc(tL('原 ' + wt + ' mL', '原 ' + wt + ' mL', 'Init ' + wt)) + '</text>');
+      } else {
+        out.push('<text x="' + (bx + bw / 2) + '" y="' + (sy + 13) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#143a57">' + esc(tL('原已滿至口', '原已满至口', 'Full to spout')) + '</text>');
+      }
+      drawBalls(bx + bw / 2, by + bh - 2, cnt, vp.object);
+      out.push('<path d="M' + (bx + bw + 23) + ',' + (sy + 21) + ' Q168,' + (sy + 26) + ' 175,80" fill="none" stroke="#2f7fbf" stroke-width="2.8" stroke-linecap="round"/>');
+      out.push('<rect x="164" y="58" width="66" height="46" rx="4" fill="#fff" stroke="#143a57" stroke-width="1.8"/>');
+      out.push('<rect x="165.5" y="76" width="63" height="26.5" fill="url(#' + pfx + 'p1)"/>');
+      out.push('<text x="197" y="51" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(tL('接水杯', '接水杯', 'Beaker')) + '</text>');
+      out.push('<text x="197" y="93" text-anchor="middle" font-size="10" font-weight="900" fill="#143a57">' + esc(ov + ' mL') + '</text>');
+      out.push('<text x="' + (bx + bw / 2) + '" y="119" text-anchor="middle" font-size="9" font-weight="800" fill="#143a57">' + esc(tL('排水口 ' + sp + ' mL', '排水口 ' + sp + ' mL', 'Spout ' + sp + ' mL')) + '</text>');
+      out.push('<text x="197" y="119" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">' + esc(tL('溢出 ' + ov + ' mL', '溢出 ' + ov + ' mL', 'Spill ' + ov + ' mL')) + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 260 128" role="img" aria-label="Overflow bucket">' + out.join('') + '</svg>';
+    }
+
+    if (mode === 'tank') {
+      var l = Number(vp.l || 20), w = Number(vp.w || 15), h1 = Number(vp.h1 || 10);
+      var wall = Number(vp.wall || 0), baseA = vp.baseArea != null ? Number(vp.baseArea) : NaN, ask = vp.ask || '';
+      var h2 = vp.h2 != null ? Number(vp.h2) : (vp.vol != null && l && w ? h1 + Number(vp.vol) / (l * w) : h1);
+      var H = Number(vp.h || Math.max(h1, h2, 10) * 1.3);
+      var fx = 50, fy = 34, fw = 112, fh = 74, dx = 22, dy = -13;
+      var sideP = (fx + fw) + ',' + fy + ' ' + (fx + fw + dx) + ',' + (fy + dy) + ' ' + (fx + fw + dx) + ',' + (fy + fh + dy) + ' ' + (fx + fw) + ',' + (fy + fh);
+      var topP = fx + ',' + fy + ' ' + (fx + dx) + ',' + (fy + dy) + ' ' + (fx + fw + dx) + ',' + (fy + dy) + ' ' + (fx + fw) + ',' + fy;
+      if (wall > 0) {
+        var pad = 7, tp = vp.lid ? pad : 0;
+        out.push('<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" fill="#e2e8f0" stroke="#143a57" stroke-width="1.9"/>');
+        out.push('<polygon points="' + sideP + '" fill="#cbd5e1" stroke="#143a57" stroke-width="1.6"/>');
+        out.push('<polygon points="' + topP + '" fill="#f1f5f9" stroke="#143a57" stroke-width="1.6"/>');
+        out.push('<rect x="' + (fx + pad) + '" y="' + (fy + tp) + '" width="' + (fw - pad * 2) + '" height="' + (fh - pad - tp) + '" fill="#fff" stroke="#0369a1" stroke-width="1.4" stroke-dasharray="3 2"/>');
+        out.push('<text x="' + (fx + fw / 2) + '" y="' + (fy + fh / 2 + 4) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0369a1">' + esc(tL('內空間', '内空间', 'Inner')) + '</text>');
+        out.push('<rect x="44" y="2" width="160" height="17" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<text x="124" y="13.5" text-anchor="middle" font-size="9" font-weight="800" fill="#92400e">' + esc(tL('壁厚 ' + wall + ' cm（' + (vp.lid ? '有蓋' : '無蓋') + '）', '壁厚 ' + wall + ' cm（' + (vp.lid ? '有盖' : '无盖') + '）', 'Wall ' + wall + ' cm (' + (vp.lid ? 'lidded' : 'open') + ')')) + '</text>');
+        out.push('<text x="' + (fx + fw / 2) + '" y="123" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(tL('外長 ' + l + ' cm', '外长 ' + l + ' cm', 'Out L ' + l)) + '</text>');
+        out.push('<text x="' + (fx + fw + dx + 5) + '" y="' + (fy + fh / 2) + '" text-anchor="start" font-size="9" font-weight="800" fill="#143a57">' + esc(tL('外闊 ' + w, '外宽 ' + w, 'W ' + w)) + '</text>');
+        out.push('<text x="' + (fx - 5) + '" y="' + (fy + fh / 2 + 3) + '" text-anchor="end" font-size="9" font-weight="800" fill="#143a57">' + esc(tL('外高 ' + H, '外高 ' + H, 'H ' + H)) + '</text>');
+        return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 264 132" role="img" aria-label="Container wall thickness">' + out.join('') + '</svg>';
+      }
+      var yOf = function (c) { return fy + fh - Math.max(0, Math.min(1, c / H)) * fh; };
+      var y1 = yOf(h1), y2 = yOf(h2), drop = h2 < h1, isOv = ask === 'overflow', isMax = !!vp.hideObj || ask === 'maxCount', wTop = isMax ? y1 : y2;
+      out.push('<rect x="' + fx + '" y="' + wTop.toFixed(1) + '" width="' + fw + '" height="' + (fy + fh - wTop).toFixed(1) + '" fill="url(#' + pfx + 'p1)"/>');
+      if (isMax) {
+        out.push('<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + Math.max(6, y1 - fy).toFixed(1) + '" fill="#fef3c7" opacity="0.7"/>');
+        out.push('<line x1="' + fx + '" y1="' + y1.toFixed(1) + '" x2="' + (fx + fw) + '" y2="' + y1.toFixed(1) + '" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 2"/>');
+        out.push('<text x="' + (fx + fw / 2) + '" y="' + ((fy + y1) / 2 + 3).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#92400e">' + esc(tL('空餘空間', '空余空间', 'Free space')) + '</text>');
+      } else if (Math.abs(y2 - y1) > 1.5) {
+        out.push('<rect x="' + fx + '" y="' + Math.min(y1, y2).toFixed(1) + '" width="' + fw + '" height="' + Math.abs(y2 - y1).toFixed(1) + '" fill="#fef3c7" opacity="0.65"/>');
+        out.push('<line x1="' + fx + '" y1="' + y1.toFixed(1) + '" x2="' + (fx + fw) + '" y2="' + y1.toFixed(1) + '" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 2"/>');
+      }
+      if (!isMax && vp.object !== 'none') drawBalls(fx + fw / 2, drop ? fy - 4 : fy + fh - 2, Number(vp.count || 1), vp.object);
+      out.push('<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" fill="none" stroke="#143a57" stroke-width="1.9"/>');
+      out.push('<polygon points="' + sideP + '" fill="none" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<polygon points="' + topP + '" fill="none" stroke="#143a57" stroke-width="1.5"/>');
+      if (isFinite(baseA)) out.push('<text x="' + (fx + fw / 2) + '" y="123" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(tL('底面積 ' + baseA + ' cm²', '底面积 ' + baseA + ' cm²', 'Base ' + baseA + ' cm²')) + '</text>');
+      else {
+        out.push('<text x="' + (fx + fw / 2) + '" y="123" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(l + ' cm') + '</text>');
+        out.push('<text x="' + (fx + fw + dx / 2 + 8) + '" y="' + (fy + fh + 2) + '" text-anchor="start" font-size="9" font-weight="800" fill="#143a57">' + esc(w + ' cm') + '</text>');
+      }
+      var l1Y = y1 + 3, l2Y = y2 + 3; if (Math.abs(l1Y - l2Y) < 13) l2Y = drop ? l1Y + 13 : l1Y - 13;
+      var l1T = (isFinite(baseA) && vp.waterL != null) ? tL('原 ' + vp.waterL + ' L', '原 ' + vp.waterL + ' L', vp.waterL + ' L') : tL('原 ' + h1, '原 ' + h1, h1 + 'cm');
+      out.push('<text x="' + (fx - 5) + '" y="' + l1Y.toFixed(1) + '" text-anchor="end" font-size="9" font-weight="800" fill="#b45309">' + esc(l1T) + '</text>');
+      if (isOv || isMax) out.push('<text x="' + (fx - 5) + '" y="' + (fy + 5) + '" text-anchor="end" font-size="9" font-weight="800" fill="#0369a1">' + esc(tL('缸高 ' + H, '缸高 ' + H, 'H ' + H)) + '</text>');
+      else if (h2 !== h1) {
+        var rT = (hide && (ask === 'dh' || ask === 'h2')) ? (ask === 'h2' ? tL('現 ?', '现 ?', '? cm') : tL('升 ?', '升 ?', '+?')) : tL((drop ? '降 ' : '現 ') + h2, (drop ? '降 ' : '现 ') + h2, h2 + 'cm');
+        out.push('<text x="' + (fx - 5) + '" y="' + l2Y.toFixed(1) + '" text-anchor="end" font-size="9" font-weight="800" fill="#0369a1">' + esc(rT) + '</text>');
+      }
+      if (isOv && vp.vol != null) {
+        out.push('<rect x="190" y="30" width="76" height="34" rx="7" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>');
+        out.push('<text x="228" y="44" text-anchor="middle" font-size="8.5" font-weight="800" fill="#92400e">' + esc(tL('投入體積', '投入体积', 'Object')) + '</text>');
+        out.push('<text x="228" y="58" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b45309">' + esc(vp.vol + ' cm³') + '</text>');
+        out.push('<text x="228" y="80" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">' + esc(tL('溢出 ? mL', '溢出 ? mL', 'Spill ? mL')) + '</text>');
+      } else if (isMax && vp.perVol != null) {
+        out.push('<rect x="190" y="38" width="76" height="34" rx="7" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>');
+        out.push('<text x="228" y="52" text-anchor="middle" font-size="8.5" font-weight="800" fill="#92400e">' + esc(tL('每顆波子', '每颗玻璃珠', '1 marble')) + '</text>');
+        out.push('<text x="228" y="66" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b45309">' + esc(vp.perVol + ' cm³') + '</text>');
+      } else if (vp.vol != null && hide && (ask === 'dh' || ask === 'h2')) {
+        out.push('<rect x="190" y="38" width="76" height="34" rx="7" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>');
+        out.push('<text x="228" y="52" text-anchor="middle" font-size="8.5" font-weight="800" fill="#92400e">' + esc(tL('投入體積', '投入体积', 'Object')) + '</text>');
+        out.push('<text x="228" y="66" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b45309">' + esc(vp.vol + ' cm³') + '</text>');
+      }
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 274 134" role="img" aria-label="Rectangular tank displacement">' + out.join('') + '</svg>';
+    }
+
+    // Default: Cylinder (add / remove / multi / floating / reverse before|after)
+    var bef = Number(vp.before != null ? vp.before : (vp.h1 || 200));
+    var aft = Number(vp.after != null ? vp.after : (vp.h2 || 350));
+    var dropC = aft < bef || vp.action === 'remove', askC = vp.ask || '';
+    var hideA = hide && askC === 'after', hideB = hide && askC === 'before', dvC = Math.abs(aft - bef);
+    var mx = Math.max(bef, aft, 100) * 1.22;
+    var drawCyl = function (x, lvl, label, showObj, isFloat) {
       var h = Math.max(12, Math.min(72, (lvl / mx) * 74));
-      out.push('<rect x="' + x + '" y="18" width="64" height="78" fill="#ffffff" stroke="#143a57" stroke-width="1.8"/>');
-      out.push('<rect x="' + (x + 1) + '" y="' + (95 - h).toFixed(1) + '" width="62" height="' + h.toFixed(1) + '" fill="url(#' + pfx + 'p1)" stroke="#2f7fbf" stroke-width="1"/>');
-      if (hasObj) out.push('<ellipse cx="' + (x + 32) + '" cy="86" rx="13" ry="7" fill="#475569" stroke="#143a57" stroke-width="1"/>');
-      out.push('<text x="' + (x + 32) + '" y="111" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(label) + '</text>');
+      var yTop = 95 - h;
+      out.push('<rect x="' + x + '" y="18" width="66" height="78" rx="3" fill="#fff" stroke="#143a57" stroke-width="1.8"/>');
+      out.push('<rect x="' + (x + 1) + '" y="' + yTop.toFixed(1) + '" width="64" height="' + h.toFixed(1) + '" fill="url(#' + pfx + 'p1)" stroke="#2f7fbf" stroke-width="1"/>');
+      for (var ti = 1; ti <= 3; ti++) {
+        var ty = 96 - ti * 20;
+        out.push('<line x1="' + x + '" y1="' + ty + '" x2="' + (x + 8) + '" y2="' + ty + '" stroke="#143a57" stroke-width="1.1"/>');
+      }
+      if (showObj) drawBalls(x + 33, isFloat ? yTop + 6 : 94, Number(vp.count || 1), isFloat ? 'wood' : vp.object);
+      out.push('<text x="' + (x + 33) + '" y="111" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(label) + '</text>');
     };
-    drawCyl(42, bef, loc('原水位', lang) + ' ' + bef, false);
-    out.push('<text x="140" y="62" text-anchor="middle" font-size="16" font-weight="900" fill="#143a57">→</text>');
-    drawCyl(174, aft, loc('放入後', lang) + ' ' + aft, true);
-    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Water displacement">' + out.join('') + '</svg>';
+    var lBef = hideB ? tL('原水位 ? mL', '原水位 ? mL', 'Init ? mL') : tL('原水位 ' + bef + ' mL', '原水位 ' + bef + ' mL', 'Init ' + bef + ' mL');
+    var lAft = hideA ? tL('放入後 ? mL', '放入后 ? mL', 'After ? mL') : (dropC ? tL('取出後 ' + aft + ' mL', '取出后 ' + aft + ' mL', 'After ' + aft + ' mL') : tL('放入後 ' + aft + ' mL', '放入后 ' + aft + ' mL', 'After ' + aft + ' mL'));
+    drawCyl(32, bef, lBef, dropC, false);
+    out.push('<text x="140" y="60" text-anchor="middle" font-size="16" font-weight="900" fill="#143a57">→</text>');
+    if (hideA || hideB) out.push('<text x="140" y="42" text-anchor="middle" font-size="9" font-weight="800" fill="#b45309">' + esc('+' + dvC + ' cm³') + '</text>');
+    else if (dropC) out.push('<text x="140" y="42" text-anchor="middle" font-size="8.8" font-weight="800" fill="#b45309">' + esc(tL('取出', '取出', 'Remove')) + '</text>');
+    drawCyl(182, aft, lAft, !dropC, !!vp.floating);
+    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 280 122" role="img" aria-label="Water displacement">' + out.join('') + '</svg>';
   }
 
   function renderQuadId(props, lang) {
