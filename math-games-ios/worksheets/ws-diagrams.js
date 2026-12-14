@@ -780,20 +780,76 @@
   function renderCircleDiagram(vp, lang) {
     var W = 220, H = 132, cx = 110, cy = 66, r = 44;
     var out = [];
-    var u = loc('厘米', lang);
-    var cm = (lang === 'en') ? 'cm' : u;
+    var isM = vp.unit === 'm';
+    var u = isM ? (lang === 'en' ? 'm' : '米') : loc('厘米', lang);
+    var cm = (lang === 'en') ? (isM ? 'm' : 'cm') : u;
     var hideL = !!vp.hideLabel, hideN = !!vp.hideNames;
     var sh = String(vp.shape || 'full');
     if (sh === 'semicircle') {
       cy = 88;
-      out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
+      out.push('<line x1="' + (cx - r) + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2.2" stroke-dasharray="5,2"/>');
       out.push('<circle cx="' + cx + '" cy="' + cy + '" r="2.8" fill="#143a57"/>');
-      if (vp.diameterCm) out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d = ' + vp.diameterCm + ' ' + esc(u) + '</text>');
+      if (!hideL && vp.diameterCm) out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d = ' + vp.diameterCm + ' ' + esc(u) + '</text>');
+      else out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d</text>');
     } else if (sh === 'quarter') {
       cx = 82; cy = 96; r = 52;
-      out.push('<path d="M ' + cx + ' ' + cy + ' L ' + (cx + r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 0 ' + cx + ' ' + (cy - r) + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<path d="M ' + cx + ' ' + cy + ' L ' + (cx + r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 0 ' + cx + ' ' + (cy - r) + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + cx + ' ' + (cy - r) + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
+      out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
+      out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - r) + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
       out.push('<rect x="' + cx + '" y="' + (cy - 9) + '" width="9" height="9" fill="none" stroke="#143a57" stroke-width="1.2"/>');
-      if (vp.radiusCm) out.push('<text x="' + (cx + r / 2) + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">r = ' + vp.radiusCm + ' ' + esc(u) + '</text>');
+      var qL = (!hideL && vp.radiusCm) ? ('r = ' + vp.radiusCm + ' ' + esc(u)) : 'r';
+      out.push('<text x="' + (cx + r / 2) + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + qL + '</text>');
+      out.push('<text x="' + (cx - 8) + '" y="' + (cy - r / 2 + 4) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="#143a57">' + qL + '</text>');
+    } else if (sh === 'three_quarter') {
+      var tcx = 108, tcy = 68, tr = 44;
+      out.push('<path d="M ' + tcx + ' ' + tcy + ' L ' + (tcx + tr) + ' ' + tcy + ' A ' + tr + ' ' + tr + ' 0 1 1 ' + tcx + ' ' + (tcy - tr) + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + (tcx + tr) + ' ' + tcy + ' A ' + tr + ' ' + tr + ' 0 1 1 ' + tcx + ' ' + (tcy - tr) + '" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round"/>');
+      out.push('<line x1="' + tcx + '" y1="' + tcy + '" x2="' + (tcx + tr) + '" y2="' + tcy + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
+      out.push('<line x1="' + tcx + '" y1="' + tcy + '" x2="' + tcx + '" y2="' + (tcy - tr) + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
+      out.push('<rect x="' + tcx + '" y="' + (tcy - 9) + '" width="9" height="9" fill="none" stroke="#143a57" stroke-width="1.2"/>');
+      var tqL = (!hideL && vp.radiusCm) ? ('r = ' + vp.radiusCm + ' ' + esc(u)) : 'r';
+      out.push('<text x="' + (tcx + tr / 2 - 5) + '" y="' + (tcy + 13) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + tqL + '</text>');
+      out.push('<text x="' + (tcx + 7) + '" y="' + (tcy - tr / 2 - 2) + '" text-anchor="start" font-size="10" font-weight="800" fill="#b45309">' + tqL + '</text>');
+      out.push('<text x="' + (tcx - tr - 8) + '" y="' + (tcy + 4) + '" text-anchor="end" font-size="10" font-weight="800" fill="#0284c7">' + (lang === 'en' ? '¾ arc' : '¾弧') + '</text>');
+    } else if (sh === 'track') {
+      var lx = 64, rx = 156, ty = 34, by = 98, tr2 = 32;
+      out.push('<path d="M ' + lx + ' ' + ty + ' L ' + rx + ' ' + ty + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + rx + ' ' + by + ' L ' + lx + ' ' + by + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + lx + ' ' + ty + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + lx + ' ' + by + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + lx + ' ' + ty + ' M ' + rx + ' ' + ty + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + rx + ' ' + by + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
+      out.push('<line x1="' + lx + '" y1="' + ty + '" x2="' + rx + '" y2="' + ty + '" stroke="#b45309" stroke-width="2.2"/>');
+      out.push('<line x1="' + lx + '" y1="' + by + '" x2="' + rx + '" y2="' + by + '" stroke="#b45309" stroke-width="2.2"/>');
+      out.push('<line x1="' + lx + '" y1="' + ty + '" x2="' + lx + '" y2="' + by + '" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4,3"/>');
+      out.push('<line x1="' + rx + '" y1="' + ty + '" x2="' + rx + '" y2="' + by + '" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4,3"/>');
+      var tdL = (!hideL && vp.diameterCm) ? ('d = ' + vp.diameterCm + ' ' + esc(u)) : 'd';
+      var tsL = (!hideL && vp.straightCm) ? (vp.straightCm + ' ' + esc(u)) : (lang === 'en' ? 'straight' : (lang === 'sc' ? '直边' : '直邊'));
+      out.push('<text x="110" y="' + (ty - 8) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">' + tsL + '</text>');
+      out.push('<text x="110" y="' + (by + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">' + tsL + '</text>');
+      out.push('<text x="' + (lx + 5) + '" y="' + ((ty + by) / 2 + 4) + '" text-anchor="start" font-size="10" font-weight="800" fill="#475569">' + tdL + '</text>');
+    } else if (sh === 'arch') {
+      var al = 74, ar = 146, am = 58, ab = 112, aR = 36;
+      out.push('<path d="M ' + al + ' ' + am + ' A ' + aR + ' ' + aR + ' 0 0 1 ' + ar + ' ' + am + ' L ' + ar + ' ' + ab + ' L ' + al + ' ' + ab + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + al + ' ' + am + ' A ' + aR + ' ' + aR + ' 0 0 1 ' + ar + ' ' + am + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
+      out.push('<path d="M ' + al + ' ' + am + ' L ' + al + ' ' + ab + ' L ' + ar + ' ' + ab + ' L ' + ar + ' ' + am + '" fill="none" stroke="#b45309" stroke-width="2.2"/>');
+      out.push('<line x1="' + al + '" y1="' + am + '" x2="' + ar + '" y2="' + am + '" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4,3"/>');
+      var awV = vp.sideCm || vp.diameterCm, ahV = vp.heightCm || vp.sideCm;
+      if (!hideL && awV) out.push('<text x="110" y="' + (ab + 15) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">' + awV + ' ' + esc(u) + '</text>');
+      if (!hideL && ahV) out.push('<text x="' + (ar + 7) + '" y="' + ((am + ab) / 2 + 4) + '" text-anchor="start" font-size="10" font-weight="800" fill="#b45309">' + ahV + ' ' + esc(u) + '</text>');
+      out.push('<text x="110" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#0284c7">' + (lang === 'en' ? 'Half arc' : '半弧') + '</text>');
+    } else if (sh === 'nested_semi') {
+      var ncx = 110, ncy = 92, nR = 54, nr = 27;
+      out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nR + ' ' + nR + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 0 ' + ncx + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 0 ' + (ncx - nR) + ' ' + ncy + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nR + ' ' + nR + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
+      out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 1 ' + ncx + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + '" fill="none" stroke="#0d9488" stroke-width="2.2"/>');
+      out.push('<line x1="' + (ncx - nR) + '" y1="' + ncy + '" x2="' + (ncx + nR) + '" y2="' + ncy + '" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>');
+      var nBig = (!hideL && vp.diameterCm) ? ('d = ' + vp.diameterCm + ' ' + esc(u)) : (lang === 'en' ? 'Big ½' : (lang === 'sc' ? '大半圆' : '大半圓'));
+      var nSm = vp.innerDiamCm != null ? vp.innerDiamCm : (vp.diameterCm ? Number(vp.diameterCm) / 2 : '');
+      out.push('<text x="' + ncx + '" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0284c7">' + nBig + '</text>');
+      if (!hideL && nSm) {
+        out.push('<text x="' + (ncx - nr) + '" y="' + (ncy + 16) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0d9488">' + nSm + ' ' + esc(u) + '</text>');
+        out.push('<text x="' + (ncx + nr) + '" y="' + (ncy + 16) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0d9488">' + nSm + ' ' + esc(u) + '</text>');
+      }
     } else if (sh === 'circle_in_square') {
       var sqX = 66, sqY = 14, sqW = 88, ccx = sqX + sqW / 2, ccy = sqY + sqW / 2, cr = sqW / 2;
       out.push('<rect x="' + sqX + '" y="' + sqY + '" width="' + sqW + '" height="' + sqW + '" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
