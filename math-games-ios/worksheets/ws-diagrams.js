@@ -844,17 +844,21 @@
     var cm = (lang === 'en') ? (isM ? 'm' : 'cm') : u;
     var hideL = !!vp.hideLabel, hideN = !!vp.hideNames;
     var sh = String(vp.shape || 'full');
+    var areaFill = (vp.mode === 'area') ? '#d1fae5' : '#eef6fc';
+    var shadeFill = '#a7f3d0';
     if (sh === 'semicircle') {
       cy = 88;
-      out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + ' Z" fill="' + areaFill + '" stroke="none"/>');
       out.push('<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
       out.push('<line x1="' + (cx - r) + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2.2" stroke-dasharray="5,2"/>');
       out.push('<circle cx="' + cx + '" cy="' + cy + '" r="2.8" fill="#143a57"/>');
-      if (!hideL && vp.diameterCm) out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d = ' + vp.diameterCm + ' ' + esc(u) + '</text>');
+      if (!hideL && vp.diameterCm && !vp.showRadius) out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d = ' + vp.diameterCm + ' ' + esc(u) + '</text>');
+      else if (!hideL && vp.radiusCm) out.push('<text x="' + (cx + r / 2) + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">r = ' + vp.radiusCm + ' ' + esc(u) + '</text>');
+      else if (!hideL && vp.diameterCm) out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d = ' + vp.diameterCm + ' ' + esc(u) + '</text>');
       else out.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">d</text>');
     } else if (sh === 'quarter') {
       cx = 82; cy = 96; r = 52;
-      out.push('<path d="M ' + cx + ' ' + cy + ' L ' + (cx + r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 0 ' + cx + ' ' + (cy - r) + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + cx + ' ' + cy + ' L ' + (cx + r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 0 ' + cx + ' ' + (cy - r) + ' Z" fill="' + areaFill + '" stroke="none"/>');
       out.push('<path d="M ' + cx + ' ' + (cy - r) + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
       out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + r) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
       out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - r) + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
@@ -864,7 +868,7 @@
       out.push('<text x="' + (cx - 8) + '" y="' + (cy - r / 2 + 4) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="#143a57">' + qL + '</text>');
     } else if (sh === 'three_quarter') {
       var tcx = 108, tcy = 68, tr = 44;
-      out.push('<path d="M ' + tcx + ' ' + tcy + ' L ' + (tcx + tr) + ' ' + tcy + ' A ' + tr + ' ' + tr + ' 0 1 1 ' + tcx + ' ' + (tcy - tr) + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + tcx + ' ' + tcy + ' L ' + (tcx + tr) + ' ' + tcy + ' A ' + tr + ' ' + tr + ' 0 1 1 ' + tcx + ' ' + (tcy - tr) + ' Z" fill="' + areaFill + '" stroke="none"/>');
       out.push('<path d="M ' + (tcx + tr) + ' ' + tcy + ' A ' + tr + ' ' + tr + ' 0 1 1 ' + tcx + ' ' + (tcy - tr) + '" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round"/>');
       out.push('<line x1="' + tcx + '" y1="' + tcy + '" x2="' + (tcx + tr) + '" y2="' + tcy + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
       out.push('<line x1="' + tcx + '" y1="' + tcy + '" x2="' + tcx + '" y2="' + (tcy - tr) + '" stroke="#b45309" stroke-width="2.1" stroke-dasharray="5,2"/>');
@@ -875,7 +879,7 @@
       out.push('<text x="' + (tcx - tr - 8) + '" y="' + (tcy + 4) + '" text-anchor="end" font-size="10" font-weight="800" fill="#0284c7">' + (lang === 'en' ? '¾ arc' : '¾弧') + '</text>');
     } else if (sh === 'track') {
       var lx = 64, rx = 156, ty = 34, by = 98, tr2 = 32;
-      out.push('<path d="M ' + lx + ' ' + ty + ' L ' + rx + ' ' + ty + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + rx + ' ' + by + ' L ' + lx + ' ' + by + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + lx + ' ' + ty + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + lx + ' ' + ty + ' L ' + rx + ' ' + ty + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + rx + ' ' + by + ' L ' + lx + ' ' + by + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + lx + ' ' + ty + ' Z" fill="' + areaFill + '" stroke="none"/>');
       out.push('<path d="M ' + lx + ' ' + by + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + lx + ' ' + ty + ' M ' + rx + ' ' + ty + ' A ' + tr2 + ' ' + tr2 + ' 0 0 1 ' + rx + ' ' + by + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
       out.push('<line x1="' + lx + '" y1="' + ty + '" x2="' + rx + '" y2="' + ty + '" stroke="#b45309" stroke-width="2.2"/>');
       out.push('<line x1="' + lx + '" y1="' + by + '" x2="' + rx + '" y2="' + by + '" stroke="#b45309" stroke-width="2.2"/>');
@@ -888,7 +892,7 @@
       out.push('<text x="' + (lx + 5) + '" y="' + ((ty + by) / 2 + 4) + '" text-anchor="start" font-size="10" font-weight="800" fill="#475569">' + tdL + '</text>');
     } else if (sh === 'arch') {
       var al = 74, ar = 146, am = 58, ab = 112, aR = 36;
-      out.push('<path d="M ' + al + ' ' + am + ' A ' + aR + ' ' + aR + ' 0 0 1 ' + ar + ' ' + am + ' L ' + ar + ' ' + ab + ' L ' + al + ' ' + ab + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + al + ' ' + am + ' A ' + aR + ' ' + aR + ' 0 0 1 ' + ar + ' ' + am + ' L ' + ar + ' ' + ab + ' L ' + al + ' ' + ab + ' Z" fill="' + areaFill + '" stroke="none"/>');
       out.push('<path d="M ' + al + ' ' + am + ' A ' + aR + ' ' + aR + ' 0 0 1 ' + ar + ' ' + am + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
       out.push('<path d="M ' + al + ' ' + am + ' L ' + al + ' ' + ab + ' L ' + ar + ' ' + ab + ' L ' + ar + ' ' + am + '" fill="none" stroke="#b45309" stroke-width="2.2"/>');
       out.push('<line x1="' + al + '" y1="' + am + '" x2="' + ar + '" y2="' + am + '" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4,3"/>');
@@ -898,7 +902,7 @@
       out.push('<text x="110" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#0284c7">' + (lang === 'en' ? 'Half arc' : '半弧') + '</text>');
     } else if (sh === 'nested_semi') {
       var ncx = 110, ncy = 92, nR = 54, nr = 27;
-      out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nR + ' ' + nR + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 0 ' + ncx + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 0 ' + (ncx - nR) + ' ' + ncy + ' Z" fill="#eef6fc" stroke="none"/>');
+      out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nR + ' ' + nR + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 0 ' + ncx + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 0 ' + (ncx - nR) + ' ' + ncy + ' Z" fill="' + areaFill + '" stroke="none"/>');
       out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nR + ' ' + nR + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + '" fill="none" stroke="#0284c7" stroke-width="2.4"/>');
       out.push('<path d="M ' + (ncx - nR) + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 1 ' + ncx + ' ' + ncy + ' A ' + nr + ' ' + nr + ' 0 0 1 ' + (ncx + nR) + ' ' + ncy + '" fill="none" stroke="#0d9488" stroke-width="2.2"/>');
       out.push('<line x1="' + (ncx - nR) + '" y1="' + ncy + '" x2="' + (ncx + nR) + '" y2="' + ncy + '" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>');
@@ -909,6 +913,31 @@
         out.push('<text x="' + (ncx - nr) + '" y="' + (ncy + 16) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0d9488">' + nSm + ' ' + esc(u) + '</text>');
         out.push('<text x="' + (ncx + nr) + '" y="' + (ncy + 16) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#0d9488">' + nSm + ' ' + esc(u) + '</text>');
       }
+    } else if (sh === 'sq_minus_circle' || sh === 'sq_minus_4q') {
+      var sVal = vp.sideCm != null ? vp.sideCm : vp.side;
+      var sL = (!hideL && sVal != null) ? (String(sVal) + (/[a-zA-Z\u4e00-\u9fff]/.test(String(sVal)) ? '' : (' ' + cm))) : (lang === 'en' ? 'side a' : (lang === 'sc' ? '边长 a' : '邊長 a'));
+      var sqX0 = 64, sqY0 = 14, sqS = 92, sqCx = 110, sqCy = 60, sqR = 46;
+      out.push('<rect x="' + sqX0 + '" y="' + sqY0 + '" width="' + sqS + '" height="' + sqS + '" fill="' + shadeFill + '" stroke="#064e3b" stroke-width="2"/>');
+      if (sh === 'sq_minus_4q') {
+        out.push('<path d="M 64,14 L 110,14 A 46,46 0 0,1 64,60 Z M 156,14 L 156,60 A 46,46 0 0,1 110,14 Z M 156,106 L 110,106 A 46,46 0 0,1 156,60 Z M 64,106 L 64,60 A 46,46 0 0,1 110,106 Z" fill="#ffffff" stroke="#047857" stroke-width="1.8"/>');
+        out.push('<text x="' + sqCx + '" y="' + (sqCy + 4) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#064e3b">' + (lang === 'en' ? 'Shaded' : (lang === 'sc' ? '阴影' : '陰影')) + '</text>');
+        out.push('<text x="' + sqCx + '" y="' + (sqY0 + sqS + 17) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#064e3b">' + esc(sL) + (lang === 'en' ? ' (4×¼=1)' : (lang === 'sc' ? '（四角=1圆）' : '（四角=1圓）')) + '</text>');
+      } else {
+        out.push('<circle cx="' + sqCx + '" cy="' + sqCy + '" r="' + sqR + '" fill="#ffffff" stroke="#047857" stroke-width="1.9"/>');
+        out.push('<line x1="' + sqX0 + '" y1="' + sqCy + '" x2="' + (sqX0 + sqS) + '" y2="' + sqCy + '" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4,2"/>');
+        out.push('<circle cx="' + sqCx + '" cy="' + sqCy + '" r="2.6" fill="#064e3b"/>');
+        out.push('<text x="' + sqCx + '" y="' + (sqCy - 7) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + (lang === 'en' ? 'd = side' : (lang === 'sc' ? '直径 = 边长' : '直徑 = 邊長')) + '</text>');
+        out.push('<text x="' + sqCx + '" y="' + (sqY0 + sqS + 17) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#064e3b">' + esc(sL) + '</text>');
+      }
+    } else if (sh === 'rect_minus_semi') {
+      var rx1 = 44, ry1 = 22, rw1 = 132, rh1 = 76;
+      out.push('<rect x="' + rx1 + '" y="' + ry1 + '" width="' + rw1 + '" height="' + rh1 + '" fill="' + shadeFill + '" stroke="#064e3b" stroke-width="2"/>');
+      out.push('<path d="M 72,' + ry1 + ' A 38,38 0 0,0 148,' + ry1 + ' Z" fill="#ffffff" stroke="#047857" stroke-width="1.9"/>');
+      out.push('<line x1="72" y1="' + ry1 + '" x2="148" y2="' + ry1 + '" stroke="#b45309" stroke-width="1.7" stroke-dasharray="4,2"/>');
+      out.push('<text x="110" y="14" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + (lang === 'en' ? 'Cut ½ circle' : (lang === 'sc' ? '挖去半圆' : '挖去半圓')) + '</text>');
+      out.push('<text x="110" y="' + (ry1 + rh1 - 12) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#064e3b">' + (lang === 'en' ? 'Rect − ½ circle' : (lang === 'sc' ? '阴影 = 长方形 − 半圆' : '陰影 = 長方形 − 半圓')) + '</text>');
+      var rsL = (!hideL && vp.sideCm) ? String(vp.sideCm) : (lang === 'en' ? 'Base' : (lang === 'sc' ? '长方形底边' : '長方形底邊'));
+      out.push('<text x="110" y="' + (ry1 + rh1 + 17) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#064e3b">' + esc(rsL) + '</text>');
     } else if (sh === 'circle_in_square') {
       var sqX = 66, sqY = 14, sqW = 88, ccx = sqX + sqW / 2, ccy = sqY + sqW / 2, cr = sqW / 2;
       out.push('<rect x="' + sqX + '" y="' + sqY + '" width="' + sqW + '" height="' + sqW + '" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
@@ -930,10 +959,10 @@
       var cr2 = (cnt === 3) ? 24 : 32;
       var rw = cnt * cr2 * 2, rh = cr2 * 2;
       var rx0 = vp.rectW ? 18 : Math.round((W - rw) / 2), ry0 = 24, cys = ry0 + cr2, ci0;
-      out.push('<rect x="' + rx0 + '" y="' + ry0 + '" width="' + rw + '" height="' + rh + '" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<rect x="' + rx0 + '" y="' + ry0 + '" width="' + rw + '" height="' + rh + '" fill="' + (vp.mode === 'area' ? shadeFill : '#f8fafc') + '" stroke="#143a57" stroke-width="2"/>');
       for (ci0 = 0; ci0 < cnt; ci0++) {
         var ccx2 = rx0 + cr2 + ci0 * cr2 * 2;
-        out.push('<circle cx="' + ccx2 + '" cy="' + cys + '" r="' + cr2 + '" fill="#eef6fc" stroke="#0284c7" stroke-width="1.8"/>');
+        out.push('<circle cx="' + ccx2 + '" cy="' + cys + '" r="' + cr2 + '" fill="' + (vp.mode === 'area' ? '#ffffff' : '#eef6fc') + '" stroke="#0284c7" stroke-width="1.8"/>');
         out.push('<circle cx="' + ccx2 + '" cy="' + cys + '" r="2.4" fill="#143a57"/>');
       }
       if (vp.showRadius) {
@@ -981,11 +1010,12 @@
       var hasInner = !!(vp.innerRadiusCm || vp.innerRadius);
       var outN = Number(vp.outerRadius || vp.radiusCm || 0), inN = Number(vp.innerRadiusCm || vp.innerRadius || 0);
       var rIn = (hasInner && outN > 0 && inN > 0 && inN < outN) ? Math.max(12, Math.min(r - 9, Math.round(r * inN / outN))) : 22;
-      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (hasInner && vp.mode === 'area' ? shadeFill : areaFill) + '" stroke="#143a57" stroke-width="2"/>');
       if (hasInner) {
         out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + rIn + '" fill="#ffffff" stroke="#b45309" stroke-width="1.7" stroke-dasharray="4,2"/>');
         out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.round(r * 0.7)) + '" y2="' + (cy - Math.round(r * 0.7)) + '" stroke="#047857" stroke-width="2"/>');
-        out.push('<text x="' + (cx + Math.round(r * 0.76)) + '" y="' + (cy - Math.round(r * 0.68)) + '" font-size="10" font-weight="800" fill="#047857">' + (hideL ? 'R' : ('R=' + outN)) + '</text>');
+        var outLbl = vp.pathWidth != null ? (lang === 'en' ? ('w=' + vp.pathWidth) : (lang === 'sc' ? ('宽 ' + vp.pathWidth) : ('闊 ' + vp.pathWidth))) : (hideL ? 'R' : ('R=' + outN));
+        out.push('<text x="' + (cx + Math.round(r * 0.76)) + '" y="' + (cy - Math.round(r * 0.68)) + '" font-size="10" font-weight="800" fill="#047857">' + esc(outLbl) + '</text>');
         out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx - rIn) + '" y2="' + cy + '" stroke="#b45309" stroke-width="2"/>');
         out.push('<text x="' + (cx - rIn / 2) + '" y="' + (cy + 13) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">' + (hideL ? 'r' : ('r=' + inN)) + '</text>');
       } else {
