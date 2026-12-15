@@ -114,6 +114,53 @@
   }
 
   function renderBarChart(vp, lang, pfx) {
+    if (Array.isArray(vp.dual) && vp.dual.length >= 2) {
+      var Wd = 380, Hd = 166, outD = [patternDefs(pfx)];
+      for (var pi = 0; pi < 2; pi++) {
+        var pnl = vp.dual[pi] || {};
+        var pVals = pnl.values || [];
+        if (!pVals.length) continue;
+        var pLbls = pickLabels(pnl, lang);
+        var pTitle = pickTitle(pnl, lang) || (lang === 'en' ? ('Chart ' + (pi === 0 ? 'A' : 'B')) : ((lang === 'sc' ? '图' : '圖') + (pi === 0 ? '甲' : '乙')));
+        var pYMin = typeof pnl.yMin === 'number' ? pnl.yMin : 0;
+        var pMax = pYMin, j;
+        for (j = 0; j < pVals.length; j++) if (pVals[j] > pMax) pMax = pVals[j];
+        var pStep = (typeof pnl.unitPerGrid === 'number' && pnl.unitPerGrid > 0) ? pnl.unitPerGrid : niceStep(pMax - pYMin, 4);
+        var pYMax = Math.ceil((pMax - pYMin) / pStep) * pStep + pYMin;
+        if (pYMax <= pMax) pYMax += pStep;
+        if (pYMax <= pYMin) pYMax = pYMin + pStep;
+        var pTicks = Math.round((pYMax - pYMin) / pStep);
+        if (pTicks > 8) { pStep = niceStep(pYMax - pYMin, 4); pTicks = Math.round((pYMax - pYMin) / pStep); }
+        var ox = pi === 0 ? 4 : 194, pw = 182;
+        var pl = ox + 30, pr = ox + pw - 8, pt = 28, pb = Hd - 26;
+        var plotWd = pr - pl, plotHd = pb - pt;
+        outD.push('<rect x="' + ox + '" y="4" width="' + pw + '" height="' + (Hd - 8) + '" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>');
+        outD.push('<text x="' + (ox + pw / 2) + '" y="19" text-anchor="middle" font-size="10.2" font-weight="800" fill="#143a57">' + esc(pTitle) + '</text>');
+        for (j = 0; j <= pTicks; j++) {
+          var tvd = pYMin + j * pStep;
+          var yd = pb - ((tvd - pYMin) / (pYMax - pYMin)) * plotHd;
+          outD.push('<line x1="' + pl + '" y1="' + yd.toFixed(1) + '" x2="' + pr + '" y2="' + yd.toFixed(1) + '" stroke="' + (j === 0 ? '#143a57' : '#cbd5e1') + '" stroke-width="' + (j === 0 ? '1.3' : '0.7') + '"/>');
+          outD.push('<text x="' + (pl - 4) + '" y="' + (yd + 3).toFixed(1) + '" text-anchor="end" font-size="8.2" font-weight="700" fill="' + (j === 0 && pYMin > 0 ? '#b45309' : '#334155') + '">' + tvd + '</text>');
+        }
+        outD.push('<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + pb + '" stroke="#143a57" stroke-width="1.3"/>');
+        if (pYMin > 0) {
+          var zd = pb - 5;
+          outD.push('<polyline points="' + (pl - 3.5) + ',' + (zd + 3.5) + ' ' + (pl + 3.5) + ',' + (zd + 1) + ' ' + (pl - 3.5) + ',' + (zd - 1.5) + ' ' + (pl + 3.5) + ',' + (zd - 4) + '" fill="none" stroke="#b45309" stroke-width="1.3"/>');
+        }
+        var swd = plotWd / pVals.length, bwd = Math.min(26, swd * 0.56);
+        for (j = 0; j < pVals.length; j++) {
+          var bxd = pl + j * swd + (swd - bwd) / 2, cxd = bxd + bwd / 2;
+          var bhd = Math.max(0, ((pVals[j] - pYMin) / (pYMax - pYMin)) * plotHd);
+          var byd = pb - bhd;
+          outD.push('<rect x="' + bxd.toFixed(1) + '" y="' + byd.toFixed(1) + '" width="' + bwd.toFixed(1) + '" height="' + bhd.toFixed(1) + '" fill="url(#' + pfx + 'p' + (j % 2) + ')" stroke="#143a57" stroke-width="1"/>');
+          if (!pnl.hideLabel && !vp.hideLabel) {
+            outD.push('<text x="' + cxd.toFixed(1) + '" y="' + (byd - 2.5).toFixed(1) + '" text-anchor="middle" font-size="8.2" font-weight="800" fill="#143a57">' + pVals[j] + '</text>');
+          }
+          outD.push('<text x="' + cxd.toFixed(1) + '" y="' + (pb + 12) + '" text-anchor="middle" font-size="8.2" font-weight="700" fill="#1e293b">' + esc(pLbls[j] || '') + '</text>');
+        }
+      }
+      return '<svg class="ws-svg" viewBox="0 0 ' + Wd + ' ' + Hd + '" role="img" aria-label="Dual bar chart comparison">' + outD.join('') + '</svg>';
+    }
     var labels = pickLabels(vp, lang);
     var vals = vp.values || [];
     if (!vals.length) return '';
