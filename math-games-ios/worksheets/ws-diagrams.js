@@ -593,49 +593,149 @@
     return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + aria + '">' + out.join('') + '</svg>';
   }
 
-  function renderSymmetry(vp) {
+  function renderSymmetry(vp, lang) {
     var sh = String(vp.shape || 'square');
-    var W = 220, H = 122, cx = 110, cy = 62;
+    var W = 220, H = 128, cx = 110, cy = 62;
     var out = [];
     var sty = 'fill="#eef6fc" stroke="#143a57" stroke-width="2"';
-    if (sh === 'square') out.push('<rect x="74" y="26" width="72" height="72" ' + sty + '/>');
-    else if (sh === 'rect') out.push('<rect x="58" y="32" width="104" height="60" ' + sty + '/>');
-    else if (sh === 'eqtri') out.push('<polygon points="110,20 66,96 154,96" ' + sty + '/>');
-    else if (sh === 'isotri') out.push('<polygon points="110,18 76,98 144,98" ' + sty + '/>');
-    else if (sh === 'scalene') out.push('<polygon points="82,22 60,96 164,96" ' + sty + '/>');
-    else if (sh === 'rhombus') out.push('<polygon points="110,18 158,62 110,106 62,62" ' + sty + '/>');
-    else if (sh === 'parallelogram') out.push('<polygon points="78,30 162,30 142,94 58,94" ' + sty + '/>');
-    else if (sh === 'isotrap') out.push('<polygon points="82,30 138,30 158,94 62,94" ' + sty + '/>');
-    else if (sh === 'rtrap') out.push('<polygon points="70,30 132,30 156,94 70,94" ' + sty + '/>');
-    else if (sh === 'kite') out.push('<polygon points="110,16 146,50 110,108 74,50" ' + sty + '/>');
-    else if (sh === 'pentagon' || sh === 'hexagon') {
-      var n = sh === 'pentagon' ? 5 : 6, pts = [], k;
+    var u = vp.unit === 'cm' ? ' cm' : (lang === 'en' ? ' u' : ' 格');
+    if (sh === 'grid_mirror') {
+      var mode = vp.axisMode || 'v', d = Math.max(1, Number(vp.mirrorDist) || 3);
+      var hasTot = vp.totalDist != null, sideLbl = hasTot ? '?' : (d + u);
+      var g = 18, cols = 8, rows = 5, ox = 38, oy = 12, gx, gy;
+      out.push('<rect x="' + ox + '" y="' + oy + '" width="' + (cols * g) + '" height="' + (rows * g) + '" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>');
+      for (gx = 0; gx <= cols; gx++) out.push('<line x1="' + (ox + gx * g) + '" y1="' + oy + '" x2="' + (ox + gx * g) + '" y2="' + (oy + rows * g) + '" stroke="#cbd5e1" stroke-width="0.7"/>');
+      for (gy = 0; gy <= rows; gy++) out.push('<line x1="' + ox + '" y1="' + (oy + gy * g) + '" x2="' + (ox + cols * g) + '" y2="' + (oy + gy * g) + '" stroke="#cbd5e1" stroke-width="0.7"/>');
+      var axX = ox + 4 * g, axY = oy + 2 * g;
+      if (mode === 'h') {
+        var dy = Math.min(d, 2), ay = oy + 2.5 * g, py1 = ay - dy * g, py2 = ay + dy * g;
+        out.push('<line x1="' + (ox - 4) + '" y1="' + ay + '" x2="' + (ox + cols * g + 4) + '" y2="' + ay + '" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,3"/>');
+        out.push('<circle cx="' + axX + '" cy="' + py1 + '" r="4.5" fill="#143a57"/><text x="' + (axX + 9) + '" y="' + (py1 + 4) + '" font-size="10" font-weight="800" fill="#143a57">A</text>');
+        out.push('<circle cx="' + axX + '" cy="' + py2 + '" r="4.5" fill="#fff" stroke="#047857" stroke-width="2" stroke-dasharray="2,2"/><text x="' + (axX + 9) + '" y="' + (py2 + 4) + '" font-size="10" font-weight="800" fill="#047857">A\'</text>');
+        out.push('<line x1="' + (axX - 14) + '" y1="' + py1 + '" x2="' + (axX - 14) + '" y2="' + ay + '" stroke="#143a57" stroke-width="1.5"/>');
+        out.push('<text x="' + (axX - 19) + '" y="' + ((py1 + ay) / 2 + 3.5) + '" text-anchor="end" font-size="9.5" font-weight="800" fill="#143a57">' + sideLbl + '</text>');
+      } else if (mode === 'diag') {
+        out.push('<line x1="' + (ox + g) + '" y1="' + (oy + 5 * g) + '" x2="' + (ox + 6 * g) + '" y2="' + oy + '" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,3"/>');
+        out.push('<line x1="' + (ox + 2 * g) + '" y1="' + (oy + g) + '" x2="' + (ox + 5 * g) + '" y2="' + (oy + 4 * g) + '" stroke="#2f7fbf" stroke-width="1.5" stroke-dasharray="3,2"/>');
+        out.push('<circle cx="' + (ox + 2 * g) + '" cy="' + (oy + g) + '" r="4.5" fill="#143a57"/><text x="' + (ox + 2 * g - 9) + '" y="' + (oy + g - 3) + '" font-size="10" font-weight="800" fill="#143a57">A</text>');
+        out.push('<circle cx="' + (ox + 5 * g) + '" cy="' + (oy + 4 * g) + '" r="4.5" fill="#fff" stroke="#047857" stroke-width="2" stroke-dasharray="2,2"/><text x="' + (ox + 5 * g + 8) + '" y="' + (oy + 4 * g + 8) + '" font-size="10" font-weight="800" fill="#047857">A\'</text>');
+      } else {
+        var dx = Math.min(d, 3), px1 = axX - dx * g, px2 = axX + dx * g;
+        out.push('<line x1="' + axX + '" y1="' + (oy - 4) + '" x2="' + axX + '" y2="' + (oy + rows * g + 4) + '" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,3"/>');
+        out.push('<line x1="' + px1 + '" y1="' + axY + '" x2="' + px2 + '" y2="' + axY + '" stroke="#2f7fbf" stroke-width="1.4" stroke-dasharray="3,2"/>');
+        out.push('<circle cx="' + px1 + '" cy="' + axY + '" r="4.5" fill="#143a57"/><text x="' + px1 + '" y="' + (axY - 8) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">A</text>');
+        out.push('<circle cx="' + px2 + '" cy="' + axY + '" r="4.5" fill="#fff" stroke="#047857" stroke-width="2" stroke-dasharray="2,2"/><text x="' + px2 + '" y="' + (axY - 8) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#047857">A\'</text>');
+        out.push('<line x1="' + px1 + '" y1="' + (axY + 14) + '" x2="' + axX + '" y2="' + (axY + 14) + '" stroke="#143a57" stroke-width="1.5"/>');
+        out.push('<text x="' + ((px1 + axX) / 2) + '" y="' + (axY + 27) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + sideLbl + '</text>');
+        if (vp.showTotalDist) {
+          out.push('<line x1="' + px1 + '" y1="' + (axY + 38) + '" x2="' + px2 + '" y2="' + (axY + 38) + '" stroke="#047857" stroke-width="1.6"/>');
+          out.push('<text x="' + axX + '" y="' + (axY + 50) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#047857">' + (hasTot ? ("A ↔ A' = " + vp.totalDist + u) : "A ↔ A' = ?") + '</text>');
+        } else {
+          out.push('<line x1="' + axX + '" y1="' + (axY + 14) + '" x2="' + px2 + '" y2="' + (axY + 14) + '" stroke="#047857" stroke-width="1.5" stroke-dasharray="3,2"/>');
+          out.push('<text x="' + ((axX + px2) / 2) + '" y="' + (axY + 27) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#047857">?</text>');
+        }
+      }
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grid mirror diagram">' + out.join('') + '</svg>';
+    }
+    if (sh === 'paper_fold') {
+      var f = Number(vp.foldCount) || 1, h = Number(vp.punchCount) || 1;
+      if (f >= 2) {
+        out.push('<rect x="24" y="24" width="58" height="58" rx="4" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="24" y1="24" x2="82" y2="24" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="4,2"/>');
+        out.push('<line x1="24" y1="24" x2="24" y2="82" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="4,2"/>');
+        out.push('<circle cx="54" cy="54" r="6.5" fill="#fff" stroke="#143a57" stroke-width="1.8"/>');
+        if (h > 1) out.push('<circle cx="68" cy="68" r="5" fill="#fff" stroke="#143a57" stroke-width="1.6"/>');
+      } else {
+        out.push('<rect x="30" y="18" width="50" height="72" rx="4" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="30" y1="18" x2="30" y2="90" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="4,2"/>');
+        out.push('<circle cx="56" cy="52" r="6.5" fill="#fff" stroke="#143a57" stroke-width="1.8"/>');
+        if (h > 1) out.push('<circle cx="56" cy="72" r="5.5" fill="#fff" stroke="#143a57" stroke-width="1.6"/>');
+      }
+      out.push('<path d="M 92,54 L 116,54 M 110,48 L 117,54 L 110,60" fill="none" stroke="#143a57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      out.push('<rect x="126" y="18" width="68" height="72" rx="4" fill="#f8fafc" stroke="#143a57" stroke-width="1.6" stroke-dasharray="4,3"/>');
+      out.push('<line x1="160" y1="14" x2="160" y2="94" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4,2"/>');
+      if (f >= 2) out.push('<line x1="122" y1="54" x2="198" y2="54" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4,2"/>');
+      out.push('<text x="160" y="61" text-anchor="middle" font-size="18" font-weight="900" fill="#143a57">?</text>');
+      var cap = f >= 2
+        ? (lang === 'en' ? 'Fold twice, punch → unfold' : (lang === 'sc' ? '对折 2 次剪孔 → 展开' : '對摺 2 次剪孔 → 展開'))
+        : (lang === 'en' ? 'Fold once, punch → unfold' : (lang === 'sc' ? '对折 1 次剪孔 → 展开' : '對摺 1 次剪孔 → 展開'));
+      out.push('<text x="110" y="114" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + esc(cap) + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Paper fold symmetry">' + out.join('') + '</svg>';
+    }
+    var polyPts = null;
+    if (sh === 'square') polyPts = '74,26 146,26 146,98 74,98';
+    else if (sh === 'rect') polyPts = '58,32 162,32 162,92 58,92';
+    else if (sh === 'eqtri') polyPts = '110,20 66,96 154,96';
+    else if (sh === 'isotri') polyPts = '110,18 76,98 144,98';
+    else if (sh === 'scalene') polyPts = '82,22 60,96 164,96';
+    else if (sh === 'rhombus') polyPts = '110,18 158,62 110,106 62,62';
+    else if (sh === 'parallelogram') polyPts = '78,30 162,30 142,94 58,94';
+    else if (sh === 'isotrap') polyPts = '82,30 138,30 158,94 62,94';
+    else if (sh === 'rtrap') polyPts = '70,30 132,30 156,94 70,94';
+    else if (sh === 'kite') polyPts = '110,16 146,50 110,108 74,50';
+    else if (sh === 'pentagon' || sh === 'hexagon' || sh === 'octagon' || sh === 'decagon') {
+      var n = sh === 'pentagon' ? 5 : (sh === 'hexagon' ? 6 : (sh === 'octagon' ? 8 : 10)), pts = [], k;
       for (k = 0; k < n; k++) {
         var a = -Math.PI / 2 + (k * 2 * Math.PI) / n;
         pts.push((cx + 42 * Math.cos(a)).toFixed(1) + ',' + (cy + 42 * Math.sin(a)).toFixed(1));
       }
-      out.push('<polygon points="' + pts.join(' ') + '" ' + sty + '/>');
+      polyPts = pts.join(' ');
+    }
+    if (polyPts) {
+      if (vp.half) {
+        var isH = vp.axisMode === 'h';
+        var cid = 'wsc' + Math.floor(Math.random() * 1e6);
+        out.push('<defs><clipPath id="' + cid + '"><rect x="0" y="0" width="' + (isH ? W : cx) + '" height="' + (isH ? cy : H) + '"/></clipPath></defs>');
+        out.push('<polygon points="' + polyPts + '" ' + sty + ' clip-path="url(#' + cid + ')"/>');
+        out.push('<polygon points="' + polyPts + '" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,3"/>');
+        out.push(isH
+          ? '<line x1="34" y1="' + cy + '" x2="186" y2="' + cy + '" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3"/>'
+          : '<line x1="' + cx + '" y1="10" x2="' + cx + '" y2="116" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3"/>');
+      } else {
+        out.push('<polygon points="' + polyPts + '" ' + sty + '/>');
+      }
     } else if (sh === 'circle') out.push('<circle cx="110" cy="62" r="42" ' + sty + '/>');
     else if (sh === 'semicircle') out.push('<path d="M 66 80 A 44 44 0 0 1 154 80 Z" ' + sty + '/>');
     else if (sh === 'two_equal_circles') {
-      out.push('<circle cx="86" cy="62" r="28" ' + sty + '/><circle cx="134" cy="62" r="28" ' + sty + '/>');
+      out.push('<circle cx="84" cy="62" r="26" ' + sty + '/><circle cx="136" cy="62" r="26" ' + sty + '/>');
     } else if (sh === 'two_unequal_circles') {
-      out.push('<circle cx="82" cy="62" r="32" ' + sty + '/><circle cx="136" cy="62" r="20" ' + sty + '/>');
-    } else if (sh.indexOf('letter_') === 0) {
-      out.push('<text x="110" y="88" text-anchor="middle" font-size="76" font-weight="900" font-family="Arial,sans-serif" fill="#143a57">' + esc(sh.slice(7)) + '</text>');
-    } else if (sh.indexOf('char_') === 0) {
-      var chMap = { char_zhong: '中', char_tian: '田', char_ri: '日', char_pin: '品' };
-      out.push('<text x="110" y="86" text-anchor="middle" font-size="68" font-weight="900" fill="#143a57">' + (chMap[sh] || '中') + '</text>');
+      out.push('<circle cx="84" cy="62" r="32" ' + sty + '/><circle cx="136" cy="62" r="20" ' + sty + '/>');
+    } else if (sh === 'concentric_circles') {
+      out.push('<circle cx="110" cy="62" r="42" ' + sty + '/><circle cx="110" cy="62" r="22" fill="#ffffff" stroke="#143a57" stroke-width="2"/><circle cx="110" cy="62" r="2.6" fill="#143a57"/>');
+    } else if (sh === 'three_circles_line') {
+      out.push('<circle cx="70" cy="62" r="20" ' + sty + '/><circle cx="110" cy="62" r="20" ' + sty + '/><circle cx="150" cy="62" r="20" ' + sty + '/>');
+    } else if (sh === 'three_circles_tri') {
+      out.push('<circle cx="110" cy="41" r="21" ' + sty + '/><circle cx="89" cy="77.4" r="21" ' + sty + '/><circle cx="131" cy="77.4" r="21" ' + sty + '/>');
+    } else if (sh === 'circle_in_square') {
+      out.push('<rect x="72" y="24" width="76" height="76" ' + sty + '/><circle cx="110" cy="62" r="25" fill="#ffffff" stroke="#143a57" stroke-width="2"/><circle cx="110" cy="62" r="2.4" fill="#143a57"/>');
+    } else if (sh === 'circle_in_rect') {
+      out.push('<rect x="56" y="32" width="108" height="60" ' + sty + '/><circle cx="110" cy="62" r="20" fill="#ffffff" stroke="#143a57" stroke-width="2"/><circle cx="110" cy="62" r="2.4" fill="#143a57"/>');
+    } else if (sh === 'clock_6') {
+      out.push('<circle cx="110" cy="62" r="42" fill="#f8fafc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<circle cx="110" cy="26" r="2" fill="#64748b"/><circle cx="146" cy="62" r="2" fill="#64748b"/><circle cx="110" cy="98" r="2" fill="#64748b"/><circle cx="74" cy="62" r="2" fill="#64748b"/>');
+      out.push('<line x1="110" y1="62" x2="110" y2="30" stroke="#0284c7" stroke-width="2.6"/><line x1="110" y1="62" x2="110" y2="84" stroke="#b45309" stroke-width="4"/><circle cx="110" cy="62" r="3.4" fill="#143a57"/>');
     } else {
-      // grid_mirror or paper_fold
-      var gx, gy;
-      for (gx = 0; gx <= 6; gx++) out.push('<line x1="' + (50 + gx * 20) + '" y1="18" x2="' + (50 + gx * 20) + '" y2="106" stroke="#cbd5e1" stroke-width="0.8"/>');
-      for (gy = 0; gy <= 4; gy++) out.push('<line x1="50" y1="' + (18 + gy * 22) + '" x2="170" y2="' + (18 + gy * 22) + '" stroke="#cbd5e1" stroke-width="0.8"/>');
-      out.push('<line x1="110" y1="12" x2="110" y2="112" stroke="#b45309" stroke-width="2" stroke-dasharray="5,3"/>');
-      out.push('<polygon points="110,40 70,40 90,84 110,84" fill="#dbeafe" stroke="#143a57" stroke-width="1.8"/>');
+      var glyphs = {
+        letter_A: 'M 80,100 L 110,24 L 140,100 M 91,73 L 129,73',
+        letter_H: 'M 82,24 L 82,100 M 138,24 L 138,100 M 82,62 L 138,62',
+        letter_M: 'M 74,100 L 74,26 L 110,72 L 146,26 L 146,100',
+        letter_N: 'M 82,100 L 82,26 L 138,98 L 138,24',
+        letter_S: 'M 136,36 C 136,22 84,22 84,42 C 84,60 136,62 136,82 C 136,102 82,102 82,88',
+        letter_Z: 'M 80,26 L 140,26 L 80,98 L 140,98',
+        char_ri: 'M 82,24 L 138,24 L 138,100 L 82,100 Z M 82,62 L 138,62',
+        char_tian: 'M 74,26 L 146,26 L 146,98 L 74,98 Z M 110,26 L 110,98 M 74,62 L 146,62',
+        char_pin: 'M 95,22 L 125,22 L 125,50 L 95,50 Z M 70,64 L 100,64 L 100,94 L 70,94 Z M 120,64 L 150,64 L 150,94 L 120,94 Z',
+        char_gong: 'M 76,28 L 144,28 M 110,28 L 110,96 M 76,96 L 144,96',
+        char_zhong: 'M 78,42 L 142,42 L 142,82 L 78,82 Z M 110,20 L 110,104'
+      };
+      if (glyphs[sh]) {
+        out.push('<path d="' + glyphs[sh] + '" fill="none" stroke="#143a57" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>');
+      } else {
+        out.push('<rect x="74" y="26" width="72" height="72" ' + sty + '/>');
+      }
     }
-    if (vp.showAxes && !vp.hideAnswer) {
-      out.push('<line x1="110" y1="10" x2="110" y2="114" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4,3"/>');
+    if (vp.showAxes && !vp.hideAnswer && !vp.half) {
+      out.push('<line x1="110" y1="10" x2="110" y2="116" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4,3"/>');
     }
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Symmetry figure">' + out.join('') + '</svg>';
   }
@@ -1981,7 +2081,7 @@
       if (type === 'line_chart') return renderLineChart(props, lang);
       if (type === 'pie_chart') return renderPieChart(props, lang, pfx);
       if (type === 'protractor') return renderProtractor(props);
-      if (type === 'symmetry') return renderSymmetry(props);
+      if (type === 'symmetry') return renderSymmetry(props, lang);
       if (type === 'direction_grid') return renderDirectionGrid(props, lang);
       if (type === 'shape_grid') return renderShapeGrid(props, lang, pfx);
       if (type === 'circle_diagram') return renderCircleDiagram(props, lang);
