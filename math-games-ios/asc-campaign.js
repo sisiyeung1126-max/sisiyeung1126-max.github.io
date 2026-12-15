@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var ASC_PROVIDER_TOKEN = ''; // Paste numeric App Store Connect pt token here when ready.
+  var ASC_PROVIDER_TOKEN = '128690758'; // App Store Connect Provider Token (pt) — 100% cookie-free, zero PII.
   var MAX_CT_LEN = 40;
 
   function resolveProviderToken() {
