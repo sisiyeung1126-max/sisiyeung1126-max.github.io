@@ -2232,6 +2232,66 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 216 108" role="img" aria-label="' + esc(aria) + '">' + body + '</svg>';
   }
 
+  function renderVerticalMul(vp, lang) {
+    if ((vp.op !== '×' && vp.op !== 'x' && vp.op !== '*') || vp.hideResult !== true) return '';
+    var a = String(vp.a == null ? '' : vp.a).trim();
+    var b = String(vp.b == null ? '' : vp.b).trim();
+    if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return '';
+    var prodLen = String(parseInt(a, 10) * parseInt(b, 10)).length;
+    var cols = Math.max(3, Math.min(5, Math.max(a.length, b.length, prodLen)));
+    var allHeads = lang === 'en'
+      ? ['TTh', 'Th', 'H', 'T', 'O']
+      : (lang === 'sc' ? ['万', '千', '百', '十', '个'] : ['萬', '千', '百', '十', '個']);
+    var heads = allHeads.slice(5 - cols);
+    var twoRows = b.length >= 2;
+    var cw = 26, x0 = 32, W = x0 + cols * cw + 14;
+    var H = twoRows ? 168 : 112;
+    var body = '';
+    var i, cx;
+    for (i = 0; i < cols; i++) {
+      cx = x0 + i * cw + cw / 2;
+      body += '<text x="' + cx + '" y="14" text-anchor="middle" font-size="9.5" font-weight="800" fill="#475569">' + esc(heads[i]) + '</text>';
+      if (i < cols - 1) {
+        body += '<circle cx="' + cx + '" cy="25" r="6" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
+      }
+    }
+    var aPad = a.padStart(cols, ' '), bPad = b.padStart(cols, ' ');
+    for (i = 0; i < cols; i++) {
+      cx = x0 + i * cw + cw / 2;
+      if (aPad.charAt(i) !== ' ') {
+        body += '<text x="' + cx + '" y="47" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16.5" font-weight="800" fill="#0f172a">' + aPad.charAt(i) + '</text>';
+      }
+      if (bPad.charAt(i) !== ' ') {
+        body += '<text x="' + cx + '" y="68" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16.5" font-weight="800" fill="#0f172a">' + bPad.charAt(i) + '</text>';
+      }
+    }
+    body += '<text x="' + (x0 - 10) + '" y="67" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">×</text>';
+    body += '<line x1="' + (x0 - 16) + '" y1="75" x2="' + (x0 + cols * cw + 2) + '" y2="75" stroke="#0f172a" stroke-width="1.9"/>';
+    function boxRow(yTop, shiftZero) {
+      var r = '';
+      for (var c = 0; c < cols; c++) {
+        var bx = x0 + c * cw + 2;
+        var isZeroBox = shiftZero && c === cols - 1;
+        r += '<rect x="' + bx + '" y="' + yTop + '" width="' + (cw - 4) + '" height="21" rx="3" fill="' + (isZeroBox ? '#f8fafc' : '#ffffff') + '" stroke="' + (isZeroBox ? '#cbd5e1' : '#94a3b8') + '" stroke-width="1.1"' + (isZeroBox ? ' stroke-dasharray="2.5 2"' : '') + '/>';
+        if (isZeroBox) {
+          r += '<text x="' + (bx + (cw - 4) / 2) + '" y="' + (yTop + 15) + '" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700" fill="#94a3b8">0</text>';
+        }
+      }
+      return r;
+    }
+    if (!twoRows) {
+      body += boxRow(81, false);
+    } else {
+      body += boxRow(80, false);
+      body += '<text x="' + (x0 - 10) + '" y="121" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">+</text>';
+      body += boxRow(106, true);
+      body += '<line x1="' + (x0 - 16) + '" y1="133" x2="' + (x0 + cols * cw + 2) + '" y2="133" stroke="#0f172a" stroke-width="1.8"/>';
+      body += boxRow(139, false);
+    }
+    var ariaM = lang === 'en' ? ('Column multiplication grid: ' + a + ' × ' + b) : ('直式乘法對位格：' + a + ' × ' + b);
+    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(ariaM) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2247,7 +2307,7 @@
       if (type === 'circle_diagram') return renderCircleDiagram(props, lang);
       if (type === 'solid_id') return renderSolidId(props, lang);
       if (type === 'decimal_shift') return renderDecimalShift(props, lang);
-      if (type === 'vertical') return renderVerticalDiv(props, lang);
+      if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
