@@ -119,16 +119,27 @@
     if (!vals.length) return '';
     var horiz = vp.orientation === 'horizontal';
     var yMin = typeof vp.yMin === 'number' ? vp.yMin : 0;
-    var maxVal = vals[0], i;
-    for (i = 1; i < vals.length; i++) if (vals[i] > maxVal) maxVal = vals[i];
+    var hasAvg = typeof vp.avgLine === 'number' && isFinite(vp.avgLine);
+    var maxVal = yMin, i, foundKnown = false;
+    for (i = 0; i < vals.length; i++) {
+      if (vp.missingIndex === i) continue;
+      if (!foundKnown || vals[i] > maxVal) { maxVal = vals[i]; foundKnown = true; }
+    }
+    if (!foundKnown) maxVal = vals[0] || 10;
+    if (hasAvg && vp.avgLine > maxVal) maxVal = vp.avgLine;
     var step = (typeof vp.unitPerGrid === 'number' && vp.unitPerGrid > 0) ? vp.unitPerGrid : niceStep(maxVal - yMin, 5);
     var yMax = Math.ceil((maxVal - yMin) / step) * step + yMin;
-    if (yMax <= maxVal) yMax += step;
+    if (yMax <= maxVal || (hasAvg && vp.avgLine >= yMax - step * 0.2)) yMax += step;
     if (yMax <= yMin) yMax = yMin + step;
 
+    var avgTxt = hasAvg
+      ? (vp.avgLabel ? loc(lang === 'en' ? (vp.avgLabelEn || vp.avgLabel) : (lang === 'sc' ? (vp.avgLabelSc || vp.avgLabel) : vp.avgLabel), lang)
+                     : (loc('平均', lang) + ' ' + vp.avgLine))
+      : '';
+    var avgPillW = hasAvg ? Math.max(52, avgTxt.length * 6.8 + 14) : 0;
     var title = pickTitle(vp, lang);
     var W = 360, H = horiz ? Math.max(138, 44 + vals.length * 26) : (title ? 166 : 150);
-    var padL = horiz ? 72 : 42, padR = 18, padT = title ? 26 : 14, padB = horiz ? 26 : 30;
+    var padL = horiz ? 72 : 42, padR = (!horiz && hasAvg) ? Math.ceil(avgPillW + 10) : 18, padT = title ? 26 : 14, padB = horiz ? 26 : 30;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var out = [patternDefs(pfx)];
     if (title) {
@@ -151,26 +162,35 @@
         out.push('<polyline points="' + (padL - 4) + ',' + (by + 4) + ' ' + (padL + 4) + ',' + (by + 1) + ' ' + (padL - 4) + ',' + (by - 2) + ' ' + (padL + 4) + ',' + (by - 5) + '" fill="none" stroke="#b45309" stroke-width="1.4"/>');
       }
       var slotW = plotW / vals.length;
-      var barW = Math.min(38, slotW * 0.56);
+      var barW = Math.min(36, slotW * 0.56);
       for (i = 0; i < vals.length; i++) {
         var bx = padL + i * slotW + (slotW - barW) / 2;
+        var cx = bx + barW / 2;
         var bh = Math.max(0, ((vals[i] - yMin) / (yMax - yMin)) * plotH);
         var byTop = padT + plotH - bh;
         if (vp.missingIndex === i) {
-          out.push('<rect x="' + bx.toFixed(1) + '" y="' + (padT + plotH * 0.4).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + (plotH * 0.6).toFixed(1) + '" fill="#f8fafc" stroke="#143a57" stroke-width="1.2" stroke-dasharray="3,2"/>');
-          out.push('<text x="' + (bx + barW / 2).toFixed(1) + '" y="' + (padT + plotH * 0.72).toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#143a57">?</text>');
+          var mh = hasAvg ? Math.max(24, Math.min(plotH - 8, ((vp.avgLine - yMin) / (yMax - yMin)) * plotH)) : (plotH * 0.56);
+          var mTop = padT + plotH - mh;
+          out.push('<rect x="' + bx.toFixed(1) + '" y="' + mTop.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + mh.toFixed(1) + '" rx="3" fill="#fff7ed" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,2"/>');
+          out.push('<text x="' + cx.toFixed(1) + '" y="' + (mTop + mh / 2 + 5).toFixed(1) + '" text-anchor="middle" font-size="14" font-weight="900" fill="#b45309">?</text>');
+        } else if (vp.highlightZero && vals[i] === 0 && yMin === 0) {
+          out.push('<rect x="' + bx.toFixed(1) + '" y="' + (padT + plotH - 3).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="3" rx="1.5" fill="#b45309"/>');
+          out.push('<rect x="' + (cx - 10).toFixed(1) + '" y="' + (padT + plotH - 21).toFixed(1) + '" width="20" height="15" rx="7.5" fill="#fff7ed" stroke="#b45309" stroke-width="1.2"/>');
+          out.push('<text x="' + cx.toFixed(1) + '" y="' + (padT + plotH - 10.5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#9a3412">0</text>');
         } else {
           out.push('<rect x="' + bx.toFixed(1) + '" y="' + byTop.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="url(#' + pfx + 'p' + (i % 4 === 0 ? 0 : 1) + ')" stroke="#143a57" stroke-width="1.1"/>');
           if (!vp.hideLabel) {
-            out.push('<text x="' + (bx + barW / 2).toFixed(1) + '" y="' + (byTop - 3).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + vals[i] + '</text>');
+            out.push('<text x="' + cx.toFixed(1) + '" y="' + (byTop - 3).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + vals[i] + '</text>');
           }
         }
-        out.push('<text x="' + (bx + barW / 2).toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">' + esc(labels[i] || '') + '</text>');
+        out.push('<text x="' + cx.toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + ((vp.missingIndex === i || (vp.highlightZero && vals[i] === 0)) ? '#9a3412' : '#1e293b') + '">' + esc(labels[i] || '') + '</text>');
       }
-      if (typeof vp.avgLine === 'number' && !vp.hideLabel) {
+      if (hasAvg) {
         var ay = padT + plotH - ((vp.avgLine - yMin) / (yMax - yMin)) * plotH;
-        out.push('<line x1="' + padL + '" y1="' + ay.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + ay.toFixed(1) + '" stroke="#b45309" stroke-width="1.4" stroke-dasharray="5,3"/>');
-        out.push('<text x="' + (padL + plotW - 2) + '" y="' + (ay - 3).toFixed(1) + '" text-anchor="end" font-size="9" font-weight="800" fill="#b45309">' + esc(loc('平均', lang)) + ' ' + vp.avgLine + '</text>');
+        ay = Math.max(padT + 9, Math.min(padT + plotH - 9, ay));
+        out.push('<line x1="' + padL + '" y1="' + ay.toFixed(1) + '" x2="' + (padL + plotW + 2) + '" y2="' + ay.toFixed(1) + '" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5,3"/>');
+        out.push('<rect x="' + (padL + plotW + 4) + '" y="' + (ay - 9).toFixed(1) + '" width="' + avgPillW.toFixed(1) + '" height="18" rx="5" fill="#fff7ed" stroke="#b45309" stroke-width="1.1"/>');
+        out.push('<text x="' + (padL + plotW + 4 + avgPillW / 2).toFixed(1) + '" y="' + (ay + 3.2).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#9a3412">' + esc(avgTxt) + '</text>');
       }
     } else {
       for (i = 0; i <= nTicks; i++) {
