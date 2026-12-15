@@ -356,6 +356,7 @@
     var series = vp.series && vp.series.length ? vp.series : [{ name: '', values: vp.values || [] }];
     if (!labels.length || !series[0].values || !series[0].values.length) return '';
     var jr = !!vp.journey && series.length === 1;
+    var hasLeg = series.length >= 2 && !jr;
     var yMin = typeof vp.yMin === 'number' ? vp.yMin : 0;
     var maxV = yMin, s, i;
     for (s = 0; s < series.length; s++) {
@@ -369,34 +370,41 @@
     var title = pickTitle(vp, lang) || (jr ? journeyAxisTitle(vp, rawLabels, lang) : '');
     var yUnit = pickYUnit(vp, lang);
     var subDivs = (typeof vp.subDivs === 'number' && vp.subDivs > 1) ? vp.subDivs : 1;
-    var W = 370, H = title ? (jr ? 182 : 172) : 154;
-    var padL = 44, padR = 22, padT = title ? (jr ? 34 : 26) : 16, padB = 30;
-    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var yBrk = !!(vp.yBreak && yMin > 0 && !jr);
+    var W = 370;
+    var padL = yMax >= 1000 ? 50 : 44, padR = 22, padB = 30;
+    var padT = jr ? 34 : ((title && hasLeg) ? 44 : ((title && yUnit) ? 38 : (title || hasLeg ? 30 : 20)));
+    var H = padT + (yBrk ? 138 : 122) + padB;
+    var baseB = H - padB;
+    var plotBot = yBrk ? (baseB - 20) : baseB;
+    var plotW = W - padL - padR, plotH = plotBot - padT;
     var out = [];
+    var strokes = ['#1d567f', '#b45309', '#2e7d32'];
+    var dashes = ['', '5,3', '2,2'];
 
     if (title) {
-      out.push('<text x="' + (W / 2) + '" y="15" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + esc(title) + '</text>');
+      out.push('<text x="' + (W / 2) + '" y="14" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + esc(title) + '</text>');
     }
     if (yUnit && !jr) {
-      out.push('<text x="' + (padL - 4) + '" y="' + (padT - 5) + '" text-anchor="end" font-size="8.5" font-weight="700" fill="#52667a">' + esc(yUnit) + '</text>');
+      var uy = (title && hasLeg) ? 29 : (title ? 28 : 14);
+      out.push('<text x="6" y="' + uy + '" text-anchor="start" font-size="8.8" font-weight="700" fill="#52667a">(' + esc(yUnit) + ')</text>');
     }
-
-    var nTicks = Math.round((yMax - yMin) / step);
-    if (nTicks > 10) { step = niceStep(yMax - yMin, 5); nTicks = Math.round((yMax - yMin) / step); }
-    for (i = 0; i <= nTicks; i++) {
-      var tv = yMin + i * step;
-      var y = padT + plotH - ((tv - yMin) / (yMax - yMin)) * plotH;
-      out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + y.toFixed(1) + '" stroke="' + (i === 0 ? '#143a57' : '#94a3b8') + '" stroke-width="' + (i === 0 ? '1.5' : '0.85') + '"/>');
-      out.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#334155">' + tv + '</text>');
-      if (subDivs > 1 && i < nTicks) {
-        var sd;
-        for (sd = 1; sd < subDivs; sd++) {
-          var sy = padT + plotH - (((tv + (step * sd) / subDivs) - yMin) / (yMax - yMin)) * plotH;
-          out.push('<line x1="' + padL + '" y1="' + sy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + sy.toFixed(1) + '" stroke="#e2e8f0" stroke-width="0.6"/>');
+    if (hasLeg) {
+      var legY = title ? 29 : 14;
+      var legX0 = yUnit ? 100 : 78;
+      for (s = 0; s < series.length; s++) {
+        var sr = series[s];
+        var sName = lang === 'en' ? (sr.nameEn || sr.name || '') : (lang === 'sc' ? (sr.nameSc || sr.name || '') : (sr.name || ''));
+        var lx = legX0 + s * 105;
+        out.push('<line x1="' + (lx - 8) + '" y1="' + (legY - 3) + '" x2="' + (lx + 12) + '" y2="' + (legY - 3) + '" stroke="' + strokes[s % 3] + '" stroke-width="2.1"' + (dashes[s % 3] ? ' stroke-dasharray="' + dashes[s % 3] + '"' : '') + '/>');
+        if (s === 1 || sr.marker === 'square') {
+          out.push('<rect x="' + (lx - 1.5) + '" y="' + (legY - 6.5) + '" width="7" height="7" rx="1" fill="' + strokes[s % 3] + '" stroke="#fff" stroke-width="0.9"/>');
+        } else {
+          out.push('<circle cx="' + (lx + 2) + '" cy="' + (legY - 3) + '" r="3.4" fill="' + strokes[s % 3] + '" stroke="#fff" stroke-width="0.9"/>');
         }
+        out.push('<text x="' + (lx + 16) + '" y="' + legY + '" font-size="9.5" font-weight="800" fill="#143a57">' + esc(sName) + '</text>');
       }
     }
-    out.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="#143a57" stroke-width="1.5"/>');
 
     var nPts = labels.length;
     var ts = [], prop = false, t0 = 0, t1 = 1;
@@ -414,48 +422,86 @@
       if (nPts <= 1) return padL;
       return prop ? (padL + ((ts[idx] - t0) / (t1 - t0)) * plotW) : (padL + idx * xStep);
     }
+    function yAt(v) { return padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH; }
+
+    if (Array.isArray(vp.highlightSeg) && vp.highlightSeg.length === 2 && !jr) {
+      var ha = Number(vp.highlightSeg[0]), hb = Number(vp.highlightSeg[1]);
+      if (ha >= 0 && hb > ha && hb < nPts) {
+        out.push('<rect x="' + xAt(ha).toFixed(1) + '" y="' + padT + '" width="' + (xAt(hb) - xAt(ha)).toFixed(1) + '" height="' + (baseB - padT) + '" fill="#fef3c7" opacity="0.55"/>');
+      }
+    }
+
+    var nTicks = Math.round((yMax - yMin) / step);
+    if (nTicks > 10) { step = niceStep(yMax - yMin, 5); nTicks = Math.round((yMax - yMin) / step); }
+    for (i = 0; i <= nTicks; i++) {
+      var tv = yMin + i * step;
+      var y = yAt(tv);
+      var isBase = (i === 0 && !yBrk);
+      out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + y.toFixed(1) + '" stroke="' + (isBase ? '#143a57' : '#94a3b8') + '" stroke-width="' + (isBase ? '1.5' : '0.85') + '"/>');
+      out.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#334155">' + tv + '</text>');
+      if (subDivs > 1 && i < nTicks) {
+        for (var sd = 1; sd < subDivs; sd++) {
+          var sy = yAt(tv + (step * sd) / subDivs);
+          out.push('<line x1="' + padL + '" y1="' + sy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + sy.toFixed(1) + '" stroke="#e2e8f0" stroke-width="0.6"/>');
+        }
+      }
+    }
+    if (yBrk) {
+      out.push('<line x1="' + padL + '" y1="' + baseB + '" x2="' + (padL + plotW) + '" y2="' + baseB + '" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<text x="' + (padL - 6) + '" y="' + (baseB + 3.5) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#334155">0</text>');
+      out.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (plotBot + 3) + '" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<path d="M' + (padL - 5) + ' ' + (plotBot + 8) + ' q2.5 -3.5 5 0 t5 0 M' + (padL - 5) + ' ' + (plotBot + 13) + ' q2.5 -3.5 5 0 t5 0" fill="none" stroke="#143a57" stroke-width="1.4" stroke-linecap="round"/>');
+      out.push('<line x1="' + padL + '" y1="' + (baseB - 3) + '" x2="' + padL + '" y2="' + baseB + '" stroke="#143a57" stroke-width="1.5"/>');
+    } else {
+      out.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + baseB + '" stroke="#143a57" stroke-width="1.5"/>');
+    }
 
     if (prop) {
       var span = t1 - t0, gStep = span <= 6 ? 1 : (span <= 12 ? 2 : (span <= 30 ? 5 : Math.ceil(span / 5)));
       for (var gtv = t0 + gStep; gtv < t1 - 1e-6; gtv += gStep) {
         var vgx = padL + ((gtv - t0) / span) * plotW;
-        out.push('<line x1="' + vgx.toFixed(1) + '" y1="' + padT + '" x2="' + vgx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" stroke-width="0.7" stroke-dasharray="3,3"/>');
+        out.push('<line x1="' + vgx.toFixed(1) + '" y1="' + padT + '" x2="' + vgx.toFixed(1) + '" y2="' + baseB + '" stroke="#cbd5e1" stroke-width="0.7" stroke-dasharray="3,3"/>');
       }
     }
     for (i = 0; i < nPts; i++) {
       var gx = xAt(i);
-      out.push('<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + (prop ? '#e2e8f0' : '#e2e8f0') + '" stroke-width="0.7"/>');
-      out.push('<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1e293b">' + esc(labels[i]) + '</text>');
+      out.push('<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + baseB + '" stroke="#e2e8f0" stroke-width="0.7"/>');
+      out.push('<text x="' + gx.toFixed(1) + '" y="' + (baseB + 14) + '" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1e293b">' + esc(labels[i]) + '</text>');
     }
 
-    var strokes = ['#1d567f', '#b45309', '#2e7d32'];
-    var dashes = ['', '5,3', '2,2'];
     for (s = 0; s < series.length; s++) {
       var pts = [], sv = series[s].values;
       if (jr) {
         for (i = 0; i < sv.length - 1; i++) {
-          var x1 = xAt(i), y1 = padT + plotH - ((sv[i] - yMin) / (yMax - yMin)) * plotH;
-          var x2 = xAt(i + 1), y2 = padT + plotH - ((sv[i + 1] - yMin) / (yMax - yMin)) * plotH;
+          var x1 = xAt(i), y1 = yAt(sv[i]), x2 = xAt(i + 1), y2 = yAt(sv[i + 1]);
           var flat = sv[i + 1] === sv[i], down = sv[i + 1] < sv[i];
           var segCol = flat ? '#475569' : (down ? '#00897b' : '#1d567f');
           out.push('<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + segCol + '" stroke-width="' + (flat ? '2.7' : '2.3') + '"' + (flat ? ' stroke-dasharray="5,3"' : '') + ' stroke-linecap="round"/>');
         }
       } else {
-        for (i = 0; i < sv.length; i++) {
-          var px = xAt(i);
-          var py = padT + plotH - ((sv[i] - yMin) / (yMax - yMin)) * plotH;
-          pts.push(px.toFixed(1) + ',' + py.toFixed(1));
-        }
+        for (i = 0; i < sv.length; i++) pts.push(xAt(i).toFixed(1) + ',' + yAt(sv[i]).toFixed(1));
         out.push('<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + strokes[s % 3] + '" stroke-width="2.1"' + (dashes[s % 3] ? ' stroke-dasharray="' + dashes[s % 3] + '"' : '') + '/>');
       }
       for (i = 0; i < sv.length; i++) {
-        var cx = xAt(i);
-        var cy = padT + plotH - ((sv[i] - yMin) / (yMax - yMin)) * plotH;
-        var hl = vp.highlightPoint === i;
-        out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (hl ? '4.5' : '3.3') + '" fill="' + (hl ? '#ff9800' : strokes[s % 3]) + '" stroke="#fff" stroke-width="1"/>');
+        var cx = xAt(i), cy = yAt(sv[i]);
+        var hl = vp.highlightPoint === i && s === 0;
+        if (s === 1 || series[s].marker === 'square') {
+          out.push('<rect x="' + (cx - 3.3).toFixed(1) + '" y="' + (cy - 3.3).toFixed(1) + '" width="6.6" height="6.6" rx="1" fill="' + strokes[s % 3] + '" stroke="#fff" stroke-width="1"/>');
+        } else {
+          out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (hl ? '4.5' : '3.3') + '" fill="' + (hl ? '#ff9800' : strokes[s % 3]) + '" stroke="#fff" stroke-width="1"/>');
+        }
         if (!vp.hideLabel && !(jr && i === 0 && sv[i] === 0)) {
-          var ly = jr ? (cy - 7) : ((cy - 6 < padT + 6) ? (cy + 13) : (cy - 6));
-          out.push('<text x="' + cx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="8.8" font-weight="800" fill="#143a57">' + sv[i] + '</text>');
+          var ly;
+          if (series.length >= 2) {
+            var ov = series[1 - s].values[i];
+            var below = (ov != null && ((s === 0 && sv[i] < ov) || (s === 1 && sv[i] <= ov)));
+            ly = below ? (cy + 12.5) : (cy - 6);
+            if (ly < padT + 7) ly = cy + 12.5;
+            if (ly > baseB - 3) ly = cy - 6;
+          } else {
+            ly = jr ? (cy - 7) : ((cy - 6 < padT + 6) ? (cy + 13) : (cy - 6));
+          }
+          out.push('<text x="' + cx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="800" fill="' + (series.length >= 2 ? strokes[s % 3] : '#143a57') + '">' + sv[i] + '</text>');
         }
       }
     }
@@ -469,42 +515,89 @@
     var sum = 0, i;
     for (i = 0; i < vals.length; i++) sum += Number(vals[i]) || 0;
     if (sum <= 0) return '';
+    function fmtP(n) {
+      var x = Number(n);
+      if (!isFinite(x)) return '';
+      return Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : String(Number(x.toFixed(1)));
+    }
     var title = pickTitle(vp, lang);
-    var W = 360, H = title ? 162 : 148;
-    var cx = 92, cy = title ? 92 : 76, r = 56;
+    var totalNote = lang === 'en'
+      ? (vp.totalNoteEn || vp.totalNote || '')
+      : (lang === 'sc' ? (vp.totalNoteSc || vp.totalNote || '') : (vp.totalNote || ''));
+    var hide = !!(vp.hideLabel || vp.hideLabels || vp.hideValue || vp.hideResult) || vp.showPct === false;
+    var labelMode = vp.labelMode || 'pct';
+    var showRing = !!vp.showRing;
+    var W = 360;
+    var topOff = (title ? 20 : 0) + (totalNote ? 18 : 0);
+    var r = showRing ? 48 : 55;
+    var cx = showRing ? 88 : 90;
+    var cy = topOff + (showRing ? 72 : 66);
+    var rowH = vals.length >= 6 ? 20 : 22;
+    var legTop = topOff + 14;
+    var legX = showRing ? 176 : 168;
+    var H = Math.max(cy + (showRing ? r + 24 : r + 14), legTop + vals.length * rowH + 10);
     var out = [patternDefs(pfx)];
+    var overlays = [];
     if (title) {
-      out.push('<text x="' + (W / 2) + '" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#143a57">' + esc(title) + '</text>');
+      out.push('<text x="' + (W / 2) + '" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#143a57">' + esc(title) + '</text>');
+    }
+    if (totalNote) {
+      var ny = title ? 31 : 15;
+      out.push('<text x="' + (W / 2) + '" y="' + ny + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9f1239">' + esc(totalNote) + '</text>');
+    }
+    if (showRing) {
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 6) + '" fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="3,2.5"/>');
+      var marks = [[-Math.PI / 2, '0°'], [0, '90°'], [Math.PI / 2, '180°'], [Math.PI, '270°']];
+      for (i = 0; i < marks.length; i++) {
+        var ma = marks[i][0];
+        var xIn = cx + (r + 1.5) * Math.cos(ma), yIn = cy + (r + 1.5) * Math.sin(ma);
+        var xOut = cx + (r + 7.5) * Math.cos(ma), yOut = cy + (r + 7.5) * Math.sin(ma);
+        var xTxt = cx + (r + 16.5) * Math.cos(ma), yTxt = cy + (r + 16.5) * Math.sin(ma) + 3;
+        out.push('<line x1="' + xIn.toFixed(1) + '" y1="' + yIn.toFixed(1) + '" x2="' + xOut.toFixed(1) + '" y2="' + yOut.toFixed(1) + '" stroke="#475569" stroke-width="1.1"/>');
+        out.push('<text x="' + xTxt.toFixed(1) + '" y="' + yTxt.toFixed(1) + '" text-anchor="middle" font-size="8.4" font-weight="800" fill="#475569">' + marks[i][1] + '</text>');
+      }
     }
     var ang = -Math.PI / 2;
     for (i = 0; i < vals.length; i++) {
-      var frac = vals[i] / sum;
+      var frac = (Number(vals[i]) || 0) / sum;
       var sweep = frac * Math.PI * 2;
+      var sweepDeg = frac * 360;
       var a2 = ang + sweep;
       var x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
       var x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
       var large = sweep > Math.PI ? 1 : 0;
+      var isMystery = (typeof vp.mysteryIndex === 'number' && vp.mysteryIndex === i);
+      var disp = '';
+      if (isMystery) disp = '?';
+      else if (labelMode === 'angle') disp = fmtP(sweepDeg) + '°';
+      else if (labelMode === 'fraction' || (vp.fractions && vp.fractions[i])) disp = (vp.fractions && vp.fractions[i]) ? String(vp.fractions[i]) : (fmtP(frac * 100) + '%');
+      else if (labelMode === 'value') disp = fmtP(vals[i]);
+      else disp = fmtP(frac * 100) + '%';
+
       out.push('<path d="M ' + cx + ' ' + cy + ' L ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' Z" fill="url(#' + pfx + 'p' + (i % 6) + ')" stroke="#143a57" stroke-width="1.2"/>');
       if (vp.rightAngleIdx === i && Math.abs(frac - 0.25) < 0.02) {
         var sq = 10;
         var ux1 = Math.cos(ang) * sq, uy1 = Math.sin(ang) * sq;
         var ux2 = Math.cos(a2) * sq, uy2 = Math.sin(a2) * sq;
-        out.push('<polyline points="' + (cx + ux1).toFixed(1) + ',' + (cy + uy1).toFixed(1) + ' ' + (cx + ux1 + ux2).toFixed(1) + ',' + (cy + uy1 + uy2).toFixed(1) + ' ' + (cx + ux2).toFixed(1) + ',' + (cy + uy2).toFixed(1) + '" fill="none" stroke="#143a57" stroke-width="1.3"/>');
+        var pts = (cx + ux1).toFixed(1) + ',' + (cy + uy1).toFixed(1) + ' ' + (cx + ux1 + ux2).toFixed(1) + ',' + (cy + uy1 + uy2).toFixed(1) + ' ' + (cx + ux2).toFixed(1) + ',' + (cy + uy2).toFixed(1);
+        overlays.push('<polyline points="' + pts + '" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="miter"/>');
+        overlays.push('<polyline points="' + pts + '" fill="none" stroke="#143a57" stroke-width="1.4" stroke-linejoin="miter"/>');
+      }
+      if ((!hide || isMystery) && sweepDeg >= 24) {
+        var midA = (ang + a2) / 2;
+        var radPos = sweepDeg < 42 ? r * 0.67 : r * 0.56;
+        var mx = cx + radPos * Math.cos(midA), my = cy + radPos * Math.sin(midA) + 3.2;
+        var fz = isMystery ? 11.5 : (sweepDeg < 38 ? (disp.length >= 4 ? 7.8 : 8.5) : 9.4);
+        overlays.push('<text x="' + mx.toFixed(1) + '" y="' + my.toFixed(1) + '" text-anchor="middle" font-size="' + fz + '" font-weight="900" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">' + esc(disp) + '</text>');
       }
       // Legend row on right side
-      var ly = (title ? 40 : 24) + i * 23;
-      out.push('<rect x="172" y="' + ly + '" width="13" height="11" fill="url(#' + pfx + 'p' + (i % 6) + ')" stroke="#143a57" stroke-width="1"/>');
-      var valTxt = '';
-      if (!vp.hideLabel) {
-        if (vp.mysteryIndex === i) valTxt = ' (?)';
-        else if (vp.fractions && vp.fractions[i]) valTxt = ' (' + vp.fractions[i] + ')';
-        else if (vp.labelMode === 'angle') valTxt = ' (' + Math.round(frac * 360) + '°)';
-        else if (vp.showPct) valTxt = ' (' + Math.round(frac * 1000) / 10 + '%)';
-      }
-      out.push('<text x="190" y="' + (ly + 9.5) + '" font-size="10.2" font-weight="700" fill="#1e293b">' + esc((labels[i] || '') + valTxt) + '</text>');
+      var ly = legTop + i * rowH;
+      out.push('<rect x="' + legX + '" y="' + ly + '" width="12" height="10.5" fill="url(#' + pfx + 'p' + (i % 6) + ')" stroke="#143a57" stroke-width="1"/>');
+      var valTxt = (!hide || isMystery) ? (' (' + disp + ')') : '';
+      out.push('<text x="' + (legX + 17) + '" y="' + (ly + 9) + '" font-size="9.8" font-weight="700" fill="#1e293b">' + esc((labels[i] || '') + valTxt) + '</text>');
       ang = a2;
     }
-    return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pie chart">' + out.join('') + '</svg>';
+    return '<svg class="ws-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pie chart">' + out.join('') + overlays.join('') + '</svg>';
   }
 
   function renderProtractor(vp) {
