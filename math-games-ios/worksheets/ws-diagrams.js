@@ -2292,6 +2292,52 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(ariaM) + '">' + body + '</svg>';
   }
 
+  function renderPlaceValueChart(vp, lang) {
+    var raw = vp.digits != null ? String(vp.digits) : (vp.value != null ? String(vp.value) : '');
+    raw = raw.replace(/[^0-9]/g, '');
+    if (!raw) return '';
+    if (raw.length > 9) raw = raw.slice(-9);
+    while (raw.length < 9) raw = '0' + raw;
+    var firstNZ = -1, i;
+    for (i = 0; i < 9; i++) { if (raw.charAt(i) !== '0') { firstNZ = i; break; } }
+    if (firstNZ < 0) firstNZ = 8;
+    var isEn = lang === 'en', isSc = lang === 'sc';
+    var labs = isEn
+      ? ['100M', '10M', '1M', '100K', '10K', '1K', '100', '10', '1']
+      : (isSc ? ['亿', '千万', '百万', '十万', '万', '千', '百', '十', '个'] : ['億', '千萬', '百萬', '十萬', '萬', '千', '百', '十', '個']);
+    var groups = isEn
+      ? [{ s: 0, n: 3, lab: 'Millions', bg: '#f5f3ff' }, { s: 3, n: 3, lab: 'Thousands', bg: '#eff6ff' }, { s: 6, n: 3, lab: 'Ones', bg: '#f0fdfa' }]
+      : [
+          { s: 0, n: 1, lab: isSc ? '亿段' : '億段', bg: '#fffbeb' },
+          { s: 1, n: 4, lab: isSc ? '万段（四位一节）' : '萬段（四位一節）', bg: '#eff6ff' },
+          { s: 5, n: 4, lab: isSc ? '个段（由右起）' : '個段（由右起）', bg: '#f0fdfa' }
+        ];
+    var cw = 38, x0 = 13, W = 368, H = 88;
+    var body = '<rect x="' + x0 + '" y="6" width="' + (cw * 9) + '" height="74" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>';
+    for (i = 0; i < groups.length; i++) {
+      var g = groups[i], gx = x0 + g.s * cw, gw = g.n * cw;
+      body += '<rect x="' + gx + '" y="6" width="' + gw + '" height="20" fill="' + g.bg + '" stroke="#94a3b8" stroke-width="0.9"/>';
+      body += '<text x="' + (gx + gw / 2) + '" y="19.5" text-anchor="middle" font-size="9" font-weight="800" fill="#1e293b">' + esc(g.lab) + '</text>';
+    }
+    for (i = 0; i < 9; i++) {
+      var cx = x0 + i * cw;
+      body += '<rect x="' + cx + '" y="26" width="' + cw + '" height="20" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.8"/>';
+      body += '<text x="' + (cx + cw / 2) + '" y="39.5" text-anchor="middle" font-size="' + (isEn ? '8.5' : '9.5') + '" font-weight="800" fill="#334155">' + esc(labs[i]) + '</text>';
+      body += '<rect x="' + cx + '" y="46" width="' + cw + '" height="34" fill="#ffffff" stroke="#94a3b8" stroke-width="0.8"/>';
+      if (i >= firstNZ) {
+        body += '<text x="' + (cx + cw / 2) + '" y="69" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="900" fill="#0f172a">' + raw.charAt(i) + '</text>';
+      }
+    }
+    var cuts = isEn ? [3, 6] : [1, 5];
+    for (i = 0; i < cuts.length; i++) {
+      var lx = x0 + cuts[i] * cw;
+      body += '<line x1="' + lx + '" y1="6" x2="' + lx + '" y2="80" stroke="#0f172a" stroke-width="2"/>';
+    }
+    body += '<rect x="' + x0 + '" y="6" width="' + (cw * 9) + '" height="74" rx="5" fill="none" stroke="#0f172a" stroke-width="1.6"/>';
+    var ariaP = isEn ? '9-place value chart' : (isSc ? '九栏数位表' : '九欄數位表');
+    return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(ariaP) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2308,6 +2354,7 @@
       if (type === 'solid_id') return renderSolidId(props, lang);
       if (type === 'decimal_shift') return renderDecimalShift(props, lang);
       if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
+      if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
