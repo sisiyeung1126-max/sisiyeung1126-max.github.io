@@ -2338,6 +2338,35 @@
     return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(ariaP) + '">' + body + '</svg>';
   }
 
+  function renderRemainderStrip(vp, lang) {
+    var total = Number(vp.total), part = Number(vp.part), count = parseInt(vp.count, 10);
+    if (!total || !part || !count || count < 1) return '';
+    var isEn = lang === 'en', isSc = lang === 'sc';
+    var u = isEn ? (vp.unit_en || vp.unit || '') : (isSc ? (vp.unit_sc || vp.unit || '') : (vp.unit || ''));
+    var x0 = 14, W = 340, yBar = 28, hBar = 28;
+    var usedR = Math.min(0.86, Math.max(0.28, (count * part) / total));
+    var usedW = W * usedR, remW = W - usedW, segW = usedW / count;
+    var topLbl = isEn ? ('Total: ' + total + ' ' + u) : (isSc ? ('总量：' + total + ' ' + u) : ('總量：' + total + ' ' + u));
+    var qLbl = isEn ? (count + ' full parts (' + part + ' ' + u + ' each)') : (isSc ? ('满 ' + count + ' 份（每份 ' + part + ' ' + u + '）') : ('滿 ' + count + ' 份（每份 ' + part + ' ' + u + '）'));
+    var remLbl = isEn ? ('Leftover ? ' + u) : (isSc ? ('剩余 ? ' + u) : ('剩餘 ? ' + u));
+    var body = '<text x="184" y="14" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">' + esc(topLbl) + '</text>';
+    body += '<line x1="' + x0 + '" y1="20" x2="' + (x0 + W) + '" y2="20" stroke="#475569" stroke-width="1.3"/>';
+    body += '<line x1="' + x0 + '" y1="16" x2="' + x0 + '" y2="24" stroke="#475569" stroke-width="1.3"/>';
+    body += '<line x1="' + (x0 + W) + '" y1="16" x2="' + (x0 + W) + '" y2="24" stroke="#475569" stroke-width="1.3"/>';
+    for (var i = 0; i < count; i++) {
+      var sx = x0 + i * segW;
+      body += '<rect x="' + sx.toFixed(1) + '" y="' + yBar + '" width="' + segW.toFixed(1) + '" height="' + hBar + '" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.4"/>';
+      if (segW >= 26) body += '<text x="' + (sx + segW / 2).toFixed(1) + '" y="' + (yBar + 18) + '" text-anchor="middle" font-size="9.8" font-weight="800" fill="#1e293b">' + part + '</text>';
+    }
+    var rx = x0 + usedW;
+    body += '<rect x="' + rx.toFixed(1) + '" y="' + yBar + '" width="' + remW.toFixed(1) + '" height="' + hBar + '" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="4 2.5"/>';
+    body += '<text x="' + (rx + remW / 2).toFixed(1) + '" y="' + (yBar + 18.5) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">?</text>';
+    body += '<text x="' + (x0 + usedW / 2).toFixed(1) + '" y="73" text-anchor="middle" font-size="9.8" font-weight="800" fill="#334155">' + esc(qLbl) + '</text>';
+    body += '<text x="' + Math.min(340, rx + remW / 2).toFixed(1) + '" y="73" text-anchor="middle" font-size="9.8" font-weight="900" fill="#0f172a">' + esc(remLbl) + '</text>';
+    var ariaR = isEn ? ('Remainder strip diagram: ' + total + ' ' + u) : (isSc ? ('余数刻度条图：' + total + ' ' + u) : ('餘數刻度條圖：' + total + ' ' + u));
+    return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 84" role="img" aria-label="' + esc(ariaR) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2353,6 +2382,7 @@
       if (type === 'circle_diagram') return renderCircleDiagram(props, lang);
       if (type === 'solid_id') return renderSolidId(props, lang);
       if (type === 'decimal_shift') return renderDecimalShift(props, lang);
+      if (type === 'remainder_strip') return renderRemainderStrip(props, lang);
       if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
       if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
