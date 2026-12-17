@@ -1332,6 +1332,16 @@
         var hLbl = vp.plainInt ? Math.round(vp.highlight).toLocaleString('en-US') : vp.highlight;
         out.push('<text x="' + hx.toFixed(1) + '" y="' + (y - 12) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b45309">' + hLbl + '</text>');
       }
+    } else if (Array.isArray(vp.highlights) && vp.highlights.length && !vp.noMarker) {
+      for (var hi = 0; hi < vp.highlights.length; hi++) {
+        var hv = Number(vp.highlights[hi]);
+        if (isNaN(hv) || hv < mn || hv > mx) continue;
+        var hxx = x0 + ((hv - mn) / (mx - mn)) * (x1 - x0);
+        out.push('<circle cx="' + hxx.toFixed(1) + '" cy="' + y + '" r="4.2" fill="' + (hi % 2 === 0 ? '#143a57' : '#ffffff') + '" stroke="#143a57" stroke-width="1.6"/>');
+        if (!vp.hideValue) {
+          out.push('<text x="' + hxx.toFixed(1) + '" y="' + (y - 12) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">' + hv + '</text>');
+        }
+      }
     }
     return '<svg class="ws-svg ws-svg-nl" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Number line">' + out.join('') + '</svg>';
   }
@@ -2317,6 +2327,36 @@
   }
 
   function renderPlaceValueChart(vp, lang) {
+    if (vp.decimalValue != null) {
+      var dv = String(vp.decimalValue).trim();
+      var parts = dv.split('.');
+      var ip = (parts[0] || '0').replace(/[^0-9?]/g, '') || '0';
+      var dp = (parts[1] || '').replace(/[^0-9?]/g, '');
+      var isEn0 = lang === 'en', isSc0 = lang === 'sc';
+      var showTens = ip.length >= 2;
+      var cols = [];
+      if (showTens) cols.push({ lab: isEn0 ? '10s' : '十位', ch: ip.charAt(ip.length - 2), hl: false });
+      cols.push({ lab: isEn0 ? '1s' : (isSc0 ? '个位' : '個位'), ch: ip.charAt(ip.length - 1), hl: vp.highlightDecimalPlace === 0 });
+      cols.push({ lab: '.', ch: '.', dot: true, hl: false });
+      var dLabs = isEn0 ? ['0.1', '0.01', '0.001', '0.0001'] : (isSc0 ? ['十分位', '百分位', '千分位', '万分位'] : ['十分位', '百分位', '千分位', '萬分位']);
+      var dCount = Math.max(2, Math.min(4, Math.max(dp.length, Number(vp.highlightDecimalPlace) || 0)));
+      for (var di = 0; di < dCount; di++) {
+        cols.push({ lab: dLabs[di], ch: di < dp.length ? dp.charAt(di) : '', hl: Number(vp.highlightDecimalPlace) === (di + 1) });
+      }
+      var xCur = 12, Wd = 12, Hd = 68, bDec = '';
+      for (var ci = 0; ci < cols.length; ci++) {
+        var c = cols[ci], cw0 = c.dot ? 18 : 54;
+        bDec += '<rect x="' + xCur + '" y="8" width="' + cw0 + '" height="20" fill="' + (c.dot ? '#fef3c7' : '#f1f5f9') + '" stroke="#334155" stroke-width="0.9"/>';
+        bDec += '<text x="' + (xCur + cw0 / 2) + '" y="21.5" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">' + esc(c.lab) + '</text>';
+        bDec += '<rect x="' + xCur + '" y="28" width="' + cw0 + '" height="30" fill="' + (c.hl ? '#e2e8f0' : '#ffffff') + '" stroke="' + (c.hl ? '#0f172a' : '#475569') + '" stroke-width="' + (c.hl ? '2' : '0.9') + '"/>';
+        if (c.ch) {
+          bDec += '<text x="' + (xCur + cw0 / 2) + '" y="48.5" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="' + (c.dot ? '18' : '15') + '" font-weight="900" fill="#0f172a">' + esc(c.ch) + '</text>';
+        }
+        xCur += cw0;
+      }
+      Wd = xCur + 12;
+      return '<svg class="ws-svg ws-svg-nl" viewBox="0 0 ' + Wd + ' ' + Hd + '" role="img" aria-label="' + (isEn0 ? 'Decimal place value chart' : '小數位值表') + '">' + bDec + '</svg>';
+    }
     var raw = vp.digits != null ? String(vp.digits) : (vp.value != null ? String(vp.value) : '');
     raw = raw.replace(/[^0-9]/g, '');
     if (!raw) return '';
