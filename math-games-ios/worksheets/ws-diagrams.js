@@ -2469,6 +2469,35 @@
     return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 106" role="img" aria-label="' + esc(ttl) + '">' + body + '</svg>';
   }
 
+  function renderOrderOpsStep(vp, lang) {
+    var expr = String(vp.expr || vp.expression || '').trim();
+    if (!expr) return '';
+    var isEn = lang === 'en', isSc = lang === 'sc';
+    var ttl = isEn ? 'Step-by-Step Order Workspace'
+      : (isSc ? '脱式步骤草稿区（先划出先算部分）' : '脫式步驟草稿區（先劃出先算部分）');
+    var s1Lbl = isEn ? 'Step 1' : '第 1 步';
+    var s2Lbl = isEn ? 'Final' : (isSc ? '答案' : '答案');
+    var body = '<text x="184" y="14" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">' + esc(ttl) + '</text>';
+    // Left half: crisp B&W step-by-step scratch frame (zero answer spoiler)
+    body += '<rect x="16" y="23" width="182" height="26" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>';
+    body += '<text x="107" y="40.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">' + esc(expr) + '</text>';
+    body += '<text x="24" y="69" font-size="11.5" font-weight="800" fill="#0f172a">=</text>';
+    body += '<line x1="38" y1="71" x2="152" y2="71" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 2.5"/>';
+    body += '<text x="196" y="69" text-anchor="end" font-size="8.6" font-weight="700" fill="#64748b">' + esc(s1Lbl) + '</text>';
+    body += '<text x="24" y="93" font-size="11.5" font-weight="800" fill="#0f172a">=</text>';
+    body += '<line x1="38" y1="95" x2="152" y2="95" stroke="#0f172a" stroke-width="1.4"/>';
+    body += '<text x="196" y="93" text-anchor="end" font-size="8.6" font-weight="700" fill="#475569">' + esc(s2Lbl) + '</text>';
+    // Right half: neutral B&W Order-of-Operations rule box
+    body += '<rect x="206" y="23" width="146" height="74" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>';
+    var h1 = isEn ? 'Order of Operations' : (isSc ? '运算次序口诀' : '運算次序口訣');
+    var h2 = isEn ? '1. Brackets ( )  →  2. × ÷' : (isSc ? '① 括号 ( ) → ② 乘除 × ÷' : '① 括號 ( ) → ② 乘除 × ÷');
+    var h3 = isEn ? '3. + − · Same rank: L → R' : (isSc ? '③ 加减 + − · 同级从左至右' : '③ 加減 + − · 同級由左至右');
+    body += '<text x="279" y="42" text-anchor="middle" font-size="9.8" font-weight="800" fill="#0f172a">' + esc(h1) + '</text>';
+    body += '<text x="279" y="63" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1e293b">' + esc(h2) + '</text>';
+    body += '<text x="279" y="83" text-anchor="middle" font-size="8.8" font-weight="700" fill="#475569">' + esc(h3) + '</text>';
+    return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 106" role="img" aria-label="' + esc(ttl + ': ' + expr) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2488,6 +2517,7 @@
       if (type === 'factor_rainbow') return renderFactorRainbow(props, lang);
       if (type === 'sieve_grid') return renderSieveGrid(props, lang);
       if (type === 'factor_pair') return renderFactorPair(props, lang);
+      if (type === 'order_ops_step') return renderOrderOpsStep(props, lang);
       if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
       if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
