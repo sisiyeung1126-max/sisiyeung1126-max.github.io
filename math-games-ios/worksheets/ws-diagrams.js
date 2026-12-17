@@ -2427,6 +2427,48 @@
     return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 98" role="img" aria-label="' + esc(ttl) + '">' + body + '</svg>';
   }
 
+  function renderFactorPair(vp, lang) {
+    var a = parseInt(vp.a, 10), b = parseInt(vp.b, 10);
+    if (!isFinite(a) || !isFinite(b) || a < 1 || b < 1) return '';
+    var isEn = lang === 'en', isSc = lang === 'sc';
+    var m = String(vp.mode || '').toLowerCase();
+    var ttl = isEn ? ('Short-Division Workspace: ' + a + ' & ' + b)
+      : (isSc ? ('短除法草稿区：' + a + ' 和 ' + b) : ('短除法草稿區：' + a + ' 和 ' + b));
+    var body = '<text x="184" y="14" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">' + esc(ttl) + '</text>';
+    // Left half: crisp HK short-division L-frame
+    body += '<rect x="30" y="25" width="28" height="22" rx="3" fill="#ffffff" stroke="#334155" stroke-width="1.2" stroke-dasharray="3 2"/>';
+    body += '<text x="44" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">?</text>';
+    body += '<path d="M 66 23 L 66 50 L 176 50" fill="none" stroke="#0f172a" stroke-width="1.9"/>';
+    body += '<text x="98" y="42" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">' + a + '</text>';
+    body += '<text x="148" y="42" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">' + b + '</text>';
+    body += '<rect x="30" y="54" width="28" height="21" rx="3" fill="#ffffff" stroke="#64748b" stroke-width="1.1" stroke-dasharray="3 2"/>';
+    body += '<path d="M 66 52 L 66 77 L 176 77" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 2.5"/>';
+    body += '<line x1="82" y1="71" x2="114" y2="71" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
+    body += '<line x1="132" y1="71" x2="164" y2="71" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
+    body += '<line x1="82" y1="95" x2="114" y2="95" stroke="#475569" stroke-width="1.1"/>';
+    body += '<line x1="132" y1="95" x2="164" y2="95" stroke="#475569" stroke-width="1.1"/>';
+    // Right half: B&W rule reminder box (zero HCF/LCM spoiler on word problems)
+    body += '<rect x="192" y="25" width="160" height="72" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>';
+    var h1, h2, h3;
+    if (!vp.hideAnswer && m === 'hcf') {
+      h1 = isEn ? 'Goal: H.C.F.' : (isSc ? '目标：最大公因数 (H.C.F.)' : '目標：最大公因數 (H.C.F.)');
+      h2 = isEn ? 'Multiply left primes only' : (isSc ? '只把左边质除数相乘' : '只把左邊質除數相乘');
+      h3 = isEn ? 'Stop when bottom is coprime' : (isSc ? '除至底行互质即停' : '除至底行互質即停');
+    } else if (!vp.hideAnswer && m === 'lcm') {
+      h1 = isEn ? 'Goal: L.C.M.' : (isSc ? '目标：最小公倍数 (L.C.M.)' : '目標：最小公倍數 (L.C.M.)');
+      h2 = isEn ? 'L-shape: left × bottom row' : (isSc ? 'L 形全乘：左柱 × 底行' : 'L 形全乘：左柱 × 底行');
+      h3 = isEn ? 'Stop when bottom is coprime' : (isSc ? '除至底行互质即停' : '除至底行互質即停');
+    } else {
+      h1 = isEn ? 'Short-Division Check' : (isSc ? '短除法口诀（除至互质）' : '短除法口訣（除至互質）');
+      h2 = isEn ? 'H.C.F. = left column only' : (isSc ? 'H.C.F. = 只乘左边质除数' : 'H.C.F. = 只乘左邊質除數');
+      h3 = isEn ? 'L.C.M. = L-shape (left × bottom)' : (isSc ? 'L.C.M. = L 形全乘（左 × 底）' : 'L.C.M. = L 形全乘（左 × 底）');
+    }
+    body += '<text x="272" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">' + esc(h1) + '</text>';
+    body += '<text x="272" y="64" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1e293b">' + esc(h2) + '</text>';
+    body += '<text x="272" y="83" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">' + esc(h3) + '</text>';
+    return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 106" role="img" aria-label="' + esc(ttl) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2445,6 +2487,7 @@
       if (type === 'remainder_strip') return renderRemainderStrip(props, lang);
       if (type === 'factor_rainbow') return renderFactorRainbow(props, lang);
       if (type === 'sieve_grid') return renderSieveGrid(props, lang);
+      if (type === 'factor_pair') return renderFactorPair(props, lang);
       if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
       if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
