@@ -2391,6 +2391,42 @@
     return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 84" role="img" aria-label="' + esc(ariaR) + '">' + body + '</svg>';
   }
 
+  function renderFactorRainbow(vp, lang) {
+    var n = parseInt(vp.n, 10);
+    if (!isFinite(n) || n < 2) return '';
+    var isEn = lang === 'en', isSc = lang === 'sc';
+    var ttl = isEn ? ('Factor Rainbow Workspace: ' + n + ' (pair factors from 1 and ' + n + ')')
+      : (isSc ? ('因数彩虹草稿：' + n + '（先写 1 和 ' + n + '，再成对往内填）') : ('因數彩虹草稿：' + n + '（先寫 1 和 ' + n + '，再成對往內填）'));
+    var body = '<text x="184" y="14" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">' + esc(ttl) + '</text>';
+    body += '<path d="M 38 66 Q 184 10 330 66" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    body += '<path d="M 96 66 Q 184 26 272 66" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3"/>';
+    body += '<path d="M 154 66 Q 184 42 214 66" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 3"/>';
+    var xs = [38, 96, 154, 214, 272, 330], lbls = ['1', '', '', '', '', String(n)];
+    for (var i = 0; i < xs.length; i++) {
+      var isEnd = i === 0 || i === 5;
+      body += '<circle cx="' + xs[i] + '" cy="72" r="14" fill="' + (isEnd ? '#f1f5f9' : '#ffffff') + '" stroke="#0f172a" stroke-width="' + (isEnd ? '1.8' : '1.2') + '"' + (isEnd ? '' : ' stroke-dasharray="3 2"') + '/>';
+      if (lbls[i]) body += '<text x="' + xs[i] + '" y="76.5" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">' + esc(lbls[i]) + '</text>';
+    }
+    var tip = isEn ? 'Remember: square numbers count the middle factor once!' : (isSc ? '提示：平方数（如 4×4）中间因数只计 1 次！' : '提示：平方數（如 4×4）中間因數只計 1 次！');
+    body += '<text x="184" y="100" text-anchor="middle" font-size="9.2" font-weight="700" fill="#475569">' + esc(tip) + '</text>';
+    return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 106" role="img" aria-label="' + esc(ttl) + '">' + body + '</svg>';
+  }
+
+  function renderSieveGrid(vp, lang) {
+    var max = Math.min(30, Math.max(10, parseInt(vp.max, 10) || 30));
+    var isEn = lang === 'en', isSc = lang === 'sc';
+    var ttl = isEn ? ('Mini Sieve of Eratosthenes (1–' + max + '): cross 1, circle primes, cross multiples')
+      : (isSc ? ('迷你爱氏筛草稿（1–' + max + '）：划 1 → 圈质数 → 划倍数') : ('迷你愛氏篩草稿（1–' + max + '）：劃 1 → 圈質數 → 劃倍數'));
+    var body = '<text x="184" y="13" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">' + esc(ttl) + '</text>';
+    for (var k = 1; k <= max; k++) {
+      var r = Math.floor((k - 1) / 10), c = (k - 1) % 10;
+      var cx = 19 + c * 33, cy = 20 + r * 25;
+      body += '<rect x="' + cx + '" y="' + cy + '" width="30" height="22" rx="3" fill="#ffffff" stroke="#334155" stroke-width="1.1"/>';
+      body += '<text x="' + (cx + 15) + '" y="' + (cy + 15) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">' + k + '</text>';
+    }
+    return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 98" role="img" aria-label="' + esc(ttl) + '">' + body + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2407,6 +2443,8 @@
       if (type === 'solid_id') return renderSolidId(props, lang);
       if (type === 'decimal_shift') return renderDecimalShift(props, lang);
       if (type === 'remainder_strip') return renderRemainderStrip(props, lang);
+      if (type === 'factor_rainbow') return renderFactorRainbow(props, lang);
+      if (type === 'sieve_grid') return renderSieveGrid(props, lang);
       if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
       if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
