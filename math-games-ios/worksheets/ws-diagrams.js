@@ -2498,6 +2498,38 @@
     return '<svg class="ws-svg ws-svg-wide" viewBox="0 0 368 106" role="img" aria-label="' + esc(ttl + ': ' + expr) + '">' + body + '</svg>';
   }
 
+  function renderFractionPizza(vp, pfx) {
+    var den = Math.max(2, Math.min(16, Math.round(Number(vp.denominator) || 4)));
+    var wh = Math.max(0, Math.min(5, Math.round(Number(vp.wholes) || 0)));
+    var num = Math.max(0, Math.min(den, Math.round(Number(vp.numerator) || 0)));
+    var totalCircles = wh + (num > 0 || wh === 0 ? 1 : 0);
+    if (totalCircles > 5) totalCircles = 5;
+    var r = totalCircles >= 4 ? 25 : 30;
+    var stepX = r * 2 + 12;
+    var W = Math.max(120, totalCircles * stepX + 12);
+    var H = r * 2 + 20;
+    var cy = r + 10;
+    var out = [patternDefs(pfx)];
+    for (var c = 0; c < totalCircles; c++) {
+      var cx = 6 + r + c * stepX;
+      var filled = c < wh ? den : num;
+      var slice = (2 * Math.PI) / den;
+      var start = -Math.PI / 2;
+      for (var k = 0; k < den; k++) {
+        var a0 = start + k * slice, a1 = a0 + slice;
+        var x1 = cx + r * Math.cos(a0), y1 = cy + r * Math.sin(a0);
+        var x2 = cx + r * Math.cos(a1), y2 = cy + r * Math.sin(a1);
+        var lg = (a1 - a0) > Math.PI ? 1 : 0;
+        var fill = k < filled ? ('url(#' + pfx + 'p0)') : '#ffffff';
+        out.push('<path d="M ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' L ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+          ' A ' + r + ' ' + r + ' 0 ' + lg + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) +
+          ' Z" fill="' + fill + '" stroke="#143a57" stroke-width="1"/>');
+      }
+      out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="none" stroke="#0f172a" stroke-width="1.5"/>');
+    }
+    return '<svg class="ws-svg ws-svg-nl" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Fraction circle diagram">' + out.join('') + '</svg>';
+  }
+
   function render(type, props, lang) {
     if (!type || !props) return '';
     var pfx = 'wsP' + (++pidSeq) + '_';
@@ -2522,6 +2554,7 @@
       if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
+      if (type === 'fraction_pizza') return renderFractionPizza(props, pfx);
       if (type === 'water_displacement') return renderWaterDisplacement(props, lang, pfx);
       if (type === 'quad_id') return renderQuadId(props, lang);
       if (type === 'balance_scale') return renderBalanceScale(props, lang);
