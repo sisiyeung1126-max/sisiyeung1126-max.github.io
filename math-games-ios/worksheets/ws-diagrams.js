@@ -2214,7 +2214,31 @@
     var b = String(vp.b == null ? '' : vp.b).trim();
     if (!a || !b) return '';
     var hasDecDiv = b.indexOf('.') >= 0;
+    var isIntDiv = !hasDecDiv && /^\d+$/.test(a) && /^\d+$/.test(b) && a.length <= 4;
     var body = '';
+    if (isIntDiv) {
+      var cols = a.length;
+      var colW = 28;
+      var x0 = 84;
+      var xEnd = x0 + cols * colW + 10;
+      var allHeads = lang === 'en' ? ['Th', 'H', 'T', 'O'] : (lang === 'sc' ? ['千', '百', '十', '个'] : ['千', '百', '十', '個']);
+      var heads = allHeads.slice(4 - cols);
+      for (var c = 0; c < cols; c++) {
+        var cx = x0 + c * colW + colW / 2;
+        body += '<text x="' + cx + '" y="12" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">' + esc(heads[c]) + '</text>';
+        body += '<rect x="' + (x0 + c * colW + 4) + '" y="16" width="20" height="17" rx="3" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="3 2"/>';
+        body += '<text x="' + cx + '" y="58" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18.5" font-weight="800" fill="#0f172a">' + esc(a[c]) + '</text>';
+      }
+      body += '<path d="M ' + (x0 - 4) + ' 37 L ' + xEnd + ' 37" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
+      body += '<path d="M ' + (x0 - 4) + ' 37 Q ' + (x0 - 12) + ' 51 ' + (x0 - 16) + ' 65" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
+      body += '<text x="' + (x0 - 20) + '" y="58" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18.5" font-weight="800" fill="#0f172a">' + esc(b) + '</text>';
+      body += '<line x1="' + x0 + '" y1="74" x2="' + (xEnd - 4) + '" y2="74" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>';
+      body += '<line x1="' + x0 + '" y1="90" x2="' + (xEnd - 4) + '" y2="90" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3"/>';
+      var hint = lang === 'en' ? 'Align quotient above each place' : (lang === 'sc' ? '商对齐各位，逐位试商' : '商對齊各位，逐位試商');
+      body += '<text x="114" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">' + esc(hint) + '</text>';
+      var ariaInt = lang === 'en' ? ('Long division workspace: ' + a + ' ÷ ' + b) : ('直式除法草稿：' + a + ' ÷ ' + b);
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 228 112" role="img" aria-label="' + esc(ariaInt) + '">' + body + '</svg>';
+    }
     body += '<line x1="76" y1="24" x2="188" y2="24" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>';
     body += '<path d="M 76 30 L 190 30" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
     body += '<path d="M 76 30 Q 67 45 63 60" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
