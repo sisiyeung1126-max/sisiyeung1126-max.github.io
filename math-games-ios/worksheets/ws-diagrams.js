@@ -174,7 +174,8 @@
     }
     if (!foundKnown) maxVal = vals[0] || 10;
     if (hasAvg && vp.avgLine > maxVal) maxVal = vp.avgLine;
-    var step = (typeof vp.unitPerGrid === 'number' && vp.unitPerGrid > 0) ? vp.unitPerGrid : niceStep(maxVal - yMin, 5);
+    var explicitStep = typeof vp.unitPerGrid === 'number' && vp.unitPerGrid > 0;
+    var step = explicitStep ? vp.unitPerGrid : niceStep(maxVal - yMin, 5);
     var yMax = Math.ceil((maxVal - yMin) / step) * step + yMin;
     if (yMax <= maxVal || (hasAvg && vp.avgLine >= yMax - step * 0.2)) yMax += step;
     if (yMax <= yMin) yMax = yMin + step;
@@ -185,23 +186,34 @@
       : '';
     var avgPillW = hasAvg ? Math.max(52, avgTxt.length * 6.8 + 14) : 0;
     var title = pickTitle(vp, lang);
-    var W = 360, H = horiz ? Math.max(138, 44 + vals.length * 26) : (title ? 166 : 150);
-    var padL = horiz ? 72 : 42, padR = (!horiz && hasAvg) ? Math.ceil(avgPillW + 10) : 18, padT = title ? 26 : 14, padB = horiz ? 26 : 30;
+    var showScale = explicitStep && !vp.hideScaleNote;
+    var scaleTxt = showScale ? ((lang === 'en' ? '1 sq = ' : '每格代表 ') + step) : '';
+    var W = 360, H = horiz ? Math.max(146, 48 + vals.length * 26) : ((title || showScale) ? 168 : 150);
+    var padL = horiz ? 76 : 44, padR = (!horiz && hasAvg) ? Math.ceil(avgPillW + 10) : 18, padT = (title || showScale) ? 26 : 14, padB = horiz ? 26 : 30;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var out = [patternDefs(pfx)];
     if (title) {
-      out.push('<text x="' + (W / 2) + '" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#143a57">' + esc(title) + '</text>');
+      out.push('<text x="' + (showScale ? padL : (W / 2)) + '" y="15" text-anchor="' + (showScale ? 'start' : 'middle') + '" font-size="11" font-weight="800" fill="#143a57">' + esc(title) + '</text>');
+    }
+    if (showScale) {
+      var sw = Math.max(56, scaleTxt.length * (lang === 'en' ? 6.2 : 9.5) + 12);
+      var sx = W - padR - sw;
+      out.push('<rect x="' + sx.toFixed(1) + '" y="4" width="' + sw.toFixed(1) + '" height="16" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="0.9"/>');
+      out.push('<text x="' + (sx + sw / 2).toFixed(1) + '" y="15" text-anchor="middle" font-size="8.8" font-weight="800" fill="#1d4ed8">' + esc(scaleTxt) + '</text>');
     }
 
     var nTicks = Math.round((yMax - yMin) / step);
-    if (nTicks > 12) { step = niceStep(yMax - yMin, 6); nTicks = Math.round((yMax - yMin) / step); }
+    if (nTicks > (explicitStep ? 16 : 12)) { step = niceStep(yMax - yMin, 6); nTicks = Math.round((yMax - yMin) / step); }
+    var lblEvery = nTicks > 10 ? 2 : 1;
 
     if (!horiz) {
       for (i = 0; i <= nTicks; i++) {
         var tv = yMin + i * step;
         var y = padT + plotH - ((tv - yMin) / (yMax - yMin)) * plotH;
         out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + y.toFixed(1) + '" stroke="' + (i === 0 ? '#143a57' : '#cbd5e1') + '" stroke-width="' + (i === 0 ? '1.5' : '0.8') + '"/>');
-        out.push('<text x="' + (padL - 5) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#334155">' + tv + '</text>');
+        if (i % lblEvery === 0 || i === nTicks) {
+          out.push('<text x="' + (padL - 5) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.2" font-weight="700" fill="#334155">' + tv + '</text>');
+        }
       }
       out.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="#143a57" stroke-width="1.5"/>');
       if (yMin > 0) {
@@ -244,7 +256,9 @@
         var hv = yMin + i * step;
         var gx = padL + ((hv - yMin) / (yMax - yMin)) * plotW;
         out.push('<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + (i === 0 ? '#143a57' : '#cbd5e1') + '" stroke-width="' + (i === 0 ? '1.5' : '0.8') + '"/>');
-        out.push('<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 13) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">' + hv + '</text>');
+        if (i % lblEvery === 0 || i === nTicks) {
+          out.push('<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 13) + '" text-anchor="middle" font-size="9.2" font-weight="700" fill="#334155">' + hv + '</text>');
+        }
       }
       out.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="#143a57" stroke-width="1.5"/>');
       var rowH = plotH / vals.length;
@@ -1620,14 +1634,20 @@
       return '<svg class="ws-svg ws-svg-nl" viewBox="0 0 ' + Wc + ' ' + Hc + '" role="img" aria-label="Percent change bar">' + out.join('') + '</svg>';
     }
     var hasScale = parts.length === 1 && (vp.decimalScale || vp.percentScale);
-    var W = 310, barH = 22, gap = 12, extraH = hasScale ? 14 : 0;
+    var maxUnits = 1;
+    for (p = 0; p < parts.length; p++) {
+      var dChk = Math.max(1, Number(parts[p].denominator) || 4);
+      var nChk = Math.max(0, Number(parts[p].numerator) || 0);
+      if (nChk > dChk) maxUnits = Math.max(maxUnits, Math.min(3, Math.ceil(nChk / dChk)));
+    }
+    var W = 310, barH = 22, gap = 12, extraH = (hasScale || maxUnits > 1) ? 14 : 0;
     var H = parts.length * (barH + gap) + 10 + extraH;
     for (p = 0; p < parts.length; p++) {
       var rawDen = Math.max(1, Number(parts[p].denominator) || 4);
-      var rawNum = Math.max(0, Math.min(rawDen, Number(parts[p].numerator) || 0));
+      var rawNum = Math.max(0, Math.min(rawDen * maxUnits, Number(parts[p].numerator) || 0));
       var y = 8 + p * (barH + gap);
       if (rawDen > 20) {
-        var fillW = (rawNum / rawDen) * 240;
+        var fillW = (rawNum / (rawDen * maxUnits)) * 240;
         out.push('<rect x="14" y="' + y + '" width="240" height="' + barH + '" fill="#ffffff" stroke="#143a57" stroke-width="1.2"/>');
         if (fillW > 0.5) {
           out.push('<rect x="14" y="' + y + '" width="' + fillW.toFixed(1) + '" height="' + barH + '" fill="url(#' + pfx + 'p' + (p % 2) + ')" stroke="#143a57" stroke-width="1.1"/>');
@@ -1637,16 +1657,29 @@
           out.push('<line x1="' + tx + '" y1="' + (y + barH - 5) + '" x2="' + tx + '" y2="' + (y + barH) + '" stroke="#64748b" stroke-width="0.9"/>');
         }
       } else {
-        var cw = 240 / rawDen;
-        for (k = 0; k < rawDen; k++) {
+        var totalCells = rawDen * maxUnits;
+        var cw = 240 / totalCells;
+        for (k = 0; k < totalCells; k++) {
           out.push('<rect x="' + (14 + k * cw).toFixed(1) + '" y="' + y + '" width="' + cw.toFixed(1) + '" height="' + barH + '" fill="' + (k < rawNum ? ('url(#' + pfx + 'p' + (p % 2) + ')') : '#ffffff') + '" stroke="#143a57" stroke-width="1.05"/>');
+        }
+        if (maxUnits > 1) {
+          for (var u = 1; u < maxUnits; u++) {
+            var ux = (14 + (240 / maxUnits) * u).toFixed(1);
+            out.push('<line x1="' + ux + '" y1="' + (y - 2) + '" x2="' + ux + '" y2="' + (y + barH + 2) + '" stroke="#0f172a" stroke-width="2.1"/>');
+          }
         }
       }
       if (!vp.hideLabel) {
         out.push('<text x="264" y="' + (y + 15) + '" font-size="11" font-weight="800" fill="#143a57">' + rawNum + '/' + rawDen + '</text>');
       }
     }
-    if (hasScale) {
+    if (maxUnits > 1) {
+      var uy = 8 + parts.length * (barH + gap) + 2;
+      for (var u2 = 0; u2 <= maxUnits; u2++) {
+        var ux2 = (14 + (240 / maxUnits) * u2).toFixed(1);
+        out.push('<text x="' + ux2 + '" y="' + uy + '" text-anchor="middle" font-size="9" font-weight="800" fill="#334155">' + u2 + '</text>');
+      }
+    } else if (hasScale) {
       var sy = 8 + barH + 12;
       var s0 = vp.percentScale ? '0%' : '0', s5 = vp.percentScale ? '50%' : '0.5', s1 = vp.percentScale ? '100%' : '1';
       out.push('<text x="14" y="' + sy + '" text-anchor="start" font-size="9" font-weight="700" fill="#475569">' + s0 + '</text>');
