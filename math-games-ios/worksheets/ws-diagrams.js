@@ -956,7 +956,52 @@
       var sqStr = vp.unit === 'm' ? 'm²' : 'cm²';
       var b = vp.base || vp.bottomBase || 8, h = vp.height || 5, tb = vp.topBase || 4;
       var areaLbl = unk ? (loc('面積', lang) + ' ' + vp.area + ' ' + sqStr) : '';
-      if (sh === 'l_shape') {
+      if (sh === 'rect_area') {
+        var rl = vp.length || b, rw = vp.width || h, isSq = !!vp.isSquare || rl === rw;
+        var rbw = isSq ? 66 : Math.max(92, Math.min(144, Math.round(124 * rl / Math.max(rl, rw))));
+        var rbh = isSq ? 66 : Math.max(48, Math.min(72, Math.round(124 * rw / Math.max(rl, rw))));
+        var rx = Math.round((W - rbw) / 2), ry = Math.round((H - rbh) / 2) + 2;
+        out.push('<rect x="' + rx + '" y="' + ry + '" width="' + rbw + '" height="' + rbh + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        var topUnk = unk === 'side' || unk === 'length';
+        var sideUnk = unk === 'width';
+        var topTxt = topUnk ? '?' : (rl + ' ' + esc(uStr));
+        var sideTxt = sideUnk ? '?' : (rw + ' ' + esc(uStr));
+        out.push('<text x="' + (rx + rbw / 2) + '" y="' + (ry - 7) + '" text-anchor="middle" font-size="10" font-weight="800" fill="' + (topUnk ? '#b45309' : '#143a57') + '">' + topTxt + '</text>');
+        if (isSq) {
+          out.push('<line x1="' + (rx + rbw / 2 - 4) + '" y1="' + (ry + rbh - 3) + '" x2="' + (rx + rbw / 2 + 4) + '" y2="' + (ry + rbh + 3) + '" stroke="#143a57" stroke-width="1.4"/>');
+          out.push('<line x1="' + (rx + rbw - 3) + '" y1="' + (ry + rbh / 2 - 4) + '" x2="' + (rx + rbw + 3) + '" y2="' + (ry + rbh / 2 + 4) + '" stroke="#143a57" stroke-width="1.4"/>');
+        } else {
+          out.push('<text x="' + (rx + rbw + 7) + '" y="' + (ry + rbh / 2 + 3.5) + '" font-size="10" font-weight="800" fill="' + (sideUnk ? '#b45309' : '#143a57') + '">' + sideTxt + '</text>');
+        }
+        if (areaLbl) {
+          if (isSq) {
+            out.push('<text x="' + (rx + rbw / 2) + '" y="' + (ry + rbh / 2 - 4) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0d47a1">' + esc(loc('面積', lang)) + '</text>');
+            out.push('<text x="' + (rx + rbw / 2) + '" y="' + (ry + rbh / 2 + 9) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#0d47a1">' + vp.area + ' ' + sqStr + '</text>');
+          } else {
+            out.push('<text x="' + (rx + rbw / 2) + '" y="' + (ry + rbh / 2 + 3.5) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0d47a1">' + esc(areaLbl) + '</text>');
+          }
+        }
+      } else if (sh === 'rect_cut_rect') {
+        var ocw = vp.length || vp.w || 12, och = vp.width || vp.h || 8;
+        var ctw = vp.cutW || 4, cth = vp.cutH || 3;
+        var cwPx = Math.max(36, Math.min(76, Math.round(148 * ctw / ocw)));
+        var chPx = Math.max(24, Math.min(46, Math.round(76 * cth / och)));
+        var cx = vp.hollow ? Math.round(50 + (148 - cwPx) / 2) : (198 - cwPx);
+        var cy = vp.hollow ? Math.round(22 + (76 - chPx) / 2) : 22;
+        out.push('<rect x="50" y="22" width="148" height="76" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<rect x="' + cx + '" y="' + cy + '" width="' + cwPx + '" height="' + chPx + '" fill="#fff8e1" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4,3"/>');
+        out.push('<text x="124" y="15" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + ocw + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="44" y="64" text-anchor="end" font-size="9.5" font-weight="800" fill="#143a57">' + och + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="' + (cx + cwPx / 2) + '" y="' + (cy + chPx / 2 + 3.5) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b45309">' + ctw + '×' + cth + ' ' + esc(uStr) + '</text>');
+      } else if (sh === 'max_sq_cut') {
+        var ml = vp.length || 12, mw = vp.width || 7;
+        out.push('<rect x="52" y="24" width="68" height="68" fill="#e0f2fe" stroke="#143a57" stroke-width="2"/>');
+        out.push('<rect x="120" y="24" width="78" height="68" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<line x1="120" y1="24" x2="120" y2="92" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4,3"/>');
+        out.push('<text x="125" y="108" text-anchor="middle" font-size="9.5" font-weight="800" fill="#143a57">' + ml + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="46" y="62" text-anchor="end" font-size="9.5" font-weight="800" fill="#143a57">' + mw + ' ' + esc(uStr) + '</text>');
+        out.push('<text x="86" y="61" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b45309">' + (lang === 'en' ? 'Max sq' : '最大正方形') + '</text>');
+      } else if (sh === 'l_shape') {
         out.push('<rect x="44" y="20" width="144" height="40" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
         out.push('<rect x="44" y="60" width="88" height="38" fill="#e0f2fe" stroke="#143a57" stroke-width="2"/>');
         out.push('<line x1="44" y1="60" x2="132" y2="60" stroke="#b45309" stroke-width="1.3" stroke-dasharray="4,3"/>');
@@ -1087,13 +1132,83 @@
       }
       return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grid">' + out.join('') + '</svg>';
     }
-    var L = vp.length || 10, B = vp.width || 6;
-    var rw = 136, rh = Math.max(46, Math.min(72, Math.round((B / L) * 136)));
+    var L = Number(vp.length || 10), B = Number(vp.width || L);
+    var comp = String(vp.comp || ''), unk = String(vp.unknown || '');
+    if (comp === 'two_sq') {
+      var sA = Number(vp.sideA || L), sB = Number(vp.sideB || sA);
+      var sc2 = 132 / (sA + sB), wA = Math.max(40, Math.round(sA * sc2)), wB = Math.max(30, Math.round(sB * sc2));
+      var baseY = 98, xA = Math.round((W - (wA + wB)) / 2), yA = baseY - wA, yB = baseY - wB;
+      out.push('<path d="M' + xA + ',' + baseY + ' V' + yA + ' H' + (xA + wA) + ' V' + yB + ' H' + (xA + wA + wB) + ' V' + baseY + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<line x1="' + (xA + wA) + '" y1="' + Math.max(yA, yB) + '" x2="' + (xA + wA) + '" y2="' + baseY + '" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4,3"/>');
+      out.push('<text x="' + (xA + wA / 2) + '" y="' + (yA - 6) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + sA + ' ' + esc(unit) + '</text>');
+      out.push('<text x="' + (xA + wA + wB / 2) + '" y="' + (yB - 6) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + sB + ' ' + esc(unit) + '</text>');
+      out.push('<text x="' + (xA - 6) + '" y="' + (yA + wA / 2 + 4) + '" text-anchor="end" font-size="10" font-weight="800" fill="#143a57">' + sA + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Joined squares">' + out.join('') + '</svg>';
+    }
+    if (comp === 'l_cut') {
+      var lw = 132, lh = Math.max(54, Math.min(72, Math.round((B / L) * 132))), lx = (W - lw) / 2, ly = (H - lh) / 2 - 4;
+      var cx = Math.round(lw * 0.36), cy = Math.round(lh * 0.42);
+      out.push('<path d="M' + lx + ',' + ly + ' H' + (lx + lw - cx) + ' V' + (ly + cy) + ' H' + (lx + lw) + ' V' + (ly + lh) + ' H' + lx + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<path d="M' + (lx + lw - cx) + ',' + ly + ' H' + (lx + lw) + ' V' + (ly + cy) + '" fill="none" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,3"/>');
+      out.push('<text x="' + (W / 2) + '" y="' + (ly + lh + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + L + ' ' + esc(unit) + '</text>');
+      out.push('<text x="' + (lx - 7) + '" y="' + (ly + lh / 2 + 4) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="#143a57">' + B + ' ' + esc(unit) + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="L-cut shape">' + out.join('') + '</svg>';
+    }
+    if (comp === 'notch') {
+      var nw0 = 136, nh0 = Math.max(54, Math.min(72, Math.round((B / L) * 136))), nx0 = (W - nw0) / 2, ny0 = (H - nh0) / 2 - 4;
+      var gw = 38, gh = 22, gx = nx0 + (nw0 - gw) / 2;
+      out.push('<path d="M' + nx0 + ',' + ny0 + ' H' + gx + ' V' + (ny0 + gh) + ' H' + (gx + gw) + ' V' + ny0 + ' H' + (nx0 + nw0) + ' V' + (ny0 + nh0) + ' H' + nx0 + ' Z" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<text x="' + (W / 2) + '" y="' + (ny0 + nh0 + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + L + ' ' + esc(unit) + '</text>');
+      out.push('<text x="' + (nx0 - 7) + '" y="' + (ny0 + nh0 / 2 + 4) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="#143a57">' + B + ' ' + esc(unit) + '</text>');
+      out.push('<text x="' + (W / 2) + '" y="' + (ny0 + gh + 13) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b45309">' + loc('深 ', lang) + (vp.depth || 2) + ' ' + esc(unit) + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Notched rectangle">' + out.join('') + '</svg>';
+    }
+    if (comp === 'wall_3side') {
+      var ww = L === B ? 74 : 132, wh = L === B ? 74 : Math.max(46, Math.min(68, Math.round((B / L) * 132)));
+      var wx = (W - ww) / 2, wy = (H - wh) / 2;
+      out.push('<line x1="' + (wx - 14) + '" y1="' + wy + '" x2="' + (wx + ww + 14) + '" y2="' + wy + '" stroke="#475569" stroke-width="3.5"/>');
+      out.push('<path d="M' + wx + ',' + wy + ' V' + (wy + wh) + ' H' + (wx + ww) + ' V' + wy + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+      out.push('<text x="' + (W / 2) + '" y="' + (wy - 7) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#475569">' + loc('牆', lang) + '</text>');
+      out.push('<text x="' + (W / 2) + '" y="' + (wy + wh + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + L + ' ' + esc(unit) + '</text>');
+      out.push('<text x="' + (wx - 7) + '" y="' + (wy + wh / 2 + 4) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="#143a57">' + B + ' ' + esc(unit) + '</text>');
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Wall 3-sided fence">' + out.join('') + '</svg>';
+    }
+    if (comp === 'poly' && Array.isArray(vp.sides)) {
+      var ss = vp.sides;
+      if (ss.length === 3) {
+        out.push('<polygon points="58,96 192,96 125,22" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<text x="125" y="112" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + ss[0] + ' ' + esc(unit) + '</text>');
+        out.push('<text x="80" y="56" text-anchor="end" font-size="10" font-weight="800" fill="#143a57">' + ss[1] + ' ' + esc(unit) + '</text>');
+        out.push('<text x="170" y="56" font-size="10" font-weight="800" fill="#143a57">' + ss[2] + ' ' + esc(unit) + '</text>');
+      } else {
+        out.push('<polygon points="74,26 176,26 202,94 48,94" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
+        out.push('<text x="125" y="18" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + ss[0] + ' ' + esc(unit) + '</text>');
+        out.push('<text x="125" y="110" text-anchor="middle" font-size="10" font-weight="800" fill="#143a57">' + ss[1] + ' ' + esc(unit) + '</text>');
+        out.push('<text x="52" y="64" text-anchor="end" font-size="10" font-weight="800" fill="#143a57">' + ss[2] + ' ' + esc(unit) + '</text>');
+        out.push('<text x="198" y="64" font-size="10" font-weight="800" fill="#143a57">' + (ss[3] || ss[2]) + ' ' + esc(unit) + '</text>');
+      }
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Polygon perimeter">' + out.join('') + '</svg>';
+    }
+    var isSq = L === B;
+    var rw = isSq ? 74 : 136, rh = isSq ? 74 : Math.max(46, Math.min(72, Math.round((B / L) * 136)));
     var rx = (W - rw) / 2, ry = (H - rh) / 2 - 4;
     out.push('<rect x="' + rx + '" y="' + ry + '" width="' + rw + '" height="' + rh + '" fill="#eef6fc" stroke="#143a57" stroke-width="2"/>');
-    out.push('<text x="' + (W / 2) + '" y="' + (ry + rh + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#143a57">' + L + ' ' + esc(unit) + '</text>');
-    out.push('<text x="' + (rx + rw + 8) + '" y="' + (ry + rh / 2 + 4) + '" font-size="10.5" font-weight="800" fill="#143a57">' + B + ' ' + esc(unit) + '</text>');
-    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Rectangle">' + out.join('') + '</svg>';
+    if (isSq) {
+      out.push('<line x1="' + (W / 2) + '" y1="' + (ry - 4) + '" x2="' + (W / 2) + '" y2="' + (ry + 4) + '" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<line x1="' + (W / 2) + '" y1="' + (ry + rh - 4) + '" x2="' + (W / 2) + '" y2="' + (ry + rh + 4) + '" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<line x1="' + (rx - 4) + '" y1="' + (ry + rh / 2) + '" x2="' + (rx + 4) + '" y2="' + (ry + rh / 2) + '" stroke="#143a57" stroke-width="1.5"/>');
+      out.push('<line x1="' + (rx + rw - 4) + '" y1="' + (ry + rh / 2) + '" x2="' + (rx + rw + 4) + '" y2="' + (ry + rh / 2) + '" stroke="#143a57" stroke-width="1.5"/>');
+    }
+    var lblL = (unk === 'side' || unk === 'length') ? '?' : (L + ' ' + esc(unit));
+    var lblB = (unk === 'side' || unk === 'width') ? '?' : (B + ' ' + esc(unit));
+    out.push('<text x="' + (W / 2) + '" y="' + (ry + rh + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + (lblL === '?' ? '#b45309' : '#143a57') + '">' + lblL + '</text>');
+    if (!isSq || unk === 'width') {
+      out.push('<text x="' + (rx + rw + 8) + '" y="' + (ry + rh / 2 + 4) + '" font-size="10.5" font-weight="800" fill="' + (lblB === '?' ? '#b45309' : '#143a57') + '">' + lblB + '</text>');
+    }
+    if (unk && vp.perimeter != null) {
+      out.push('<text x="' + (W / 2) + '" y="' + (ry + rh / 2 + 4) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0d47a1">' + loc('周界 ', lang) + vp.perimeter + ' ' + esc(unit) + '</text>');
+    }
+    return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Perimeter shape">' + out.join('') + '</svg>';
   }
 
   function renderCircleDiagram(vp, lang) {
@@ -2266,6 +2381,80 @@
     return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 216 108" role="img" aria-label="' + esc(aria) + '">' + body + '</svg>';
   }
 
+  function renderVerticalAddSub(vp, lang) {
+    var opRaw = String(vp.op || '').trim();
+    if ((opRaw !== '+' && opRaw !== '−' && opRaw !== '-') || vp.hideResult !== true) return '';
+    var opDisp = opRaw === '+' ? '+' : '−';
+    var aRaw = String(vp.a == null ? '' : vp.a).trim();
+    var bRaw = String(vp.b == null ? '' : vp.b).trim();
+    if (!/^\d+(?:\.\d+)?$/.test(aRaw) || !/^\d+(?:\.\d+)?$/.test(bRaw)) return '';
+    var aP = aRaw.split('.'), bP = bRaw.split('.');
+    var aW = aP[0], aD = aP[1] || '', bW = bP[0], bD = bP[1] || '';
+    var decCols = Math.max(aD.length, bD.length);
+    var resIntLen = String(Math.floor(Math.abs(parseFloat(aRaw) + (opRaw === '+' ? parseFloat(bRaw) : 0)))).length;
+    var wholeCols = Math.max(aW.length, bW.length, resIntLen, 1);
+    var wHeads = lang === 'en' ? ['H', 'T', 'O'] : (lang === 'sc' ? ['百', '十', '个'] : ['百', '十', '個']);
+    var dHeads = lang === 'en' ? ['t', 'h'] : ['十分', '百分'];
+    var cw = 26, dotW = 12, x0 = 30;
+    var totalW = x0 + wholeCols * cw + (decCols > 0 ? dotW + decCols * cw : 0) + 14;
+    var H = 114;
+    function colX(kind, idx) {
+      if (kind === 'w') return x0 + idx * cw + cw / 2;
+      if (kind === 'dot') return x0 + wholeCols * cw + dotW / 2;
+      return x0 + wholeCols * cw + dotW + idx * cw + cw / 2;
+    }
+    var body = '', i, cx;
+    for (i = 0; i < wholeCols; i++) {
+      cx = colX('w', i);
+      var wh = wHeads[wHeads.length - wholeCols + i] || '';
+      body += '<text x="' + cx + '" y="14" text-anchor="middle" font-size="9.5" font-weight="800" fill="#475569">' + esc(wh) + '</text>';
+      body += '<circle cx="' + cx + '" cy="25" r="5.5" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
+    }
+    for (i = 0; i < decCols; i++) {
+      cx = colX('d', i);
+      body += '<text x="' + cx + '" y="14" text-anchor="middle" font-size="8.8" font-weight="800" fill="#475569">' + esc(dHeads[i] || '') + '</text>';
+      if (i < decCols - 1 || opRaw !== '+') {
+        body += '<circle cx="' + cx + '" cy="25" r="5.5" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
+      }
+    }
+    function drawRow(wStr, dStr, yBase) {
+      var r = '', wPad = wStr.padStart(wholeCols, ' ');
+      for (var wi = 0; wi < wholeCols; wi++) {
+        if (wPad.charAt(wi) !== ' ') {
+          r += '<text x="' + colX('w', wi) + '" y="' + yBase + '" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="800" fill="#0f172a">' + wPad.charAt(wi) + '</text>';
+        }
+      }
+      if (decCols > 0) {
+        var dotFill = dStr.length > 0 ? '#0f172a' : '#94a3b8';
+        r += '<text x="' + colX('dot', 0) + '" y="' + yBase + '" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="17" font-weight="900" fill="' + dotFill + '">.</text>';
+        for (var di = 0; di < decCols; di++) {
+          var dx = colX('d', di);
+          if (di < dStr.length) {
+            r += '<text x="' + dx + '" y="' + yBase + '" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="800" fill="#0f172a">' + dStr.charAt(di) + '</text>';
+          } else {
+            r += '<rect x="' + (dx - 9) + '" y="' + (yBase - 14) + '" width="18" height="17" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2.5 2"/>';
+            r += '<text x="' + dx + '" y="' + (yBase - 1) + '" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700" fill="#94a3b8">0</text>';
+          }
+        }
+      }
+      return r;
+    }
+    body += drawRow(aW, aD, 47);
+    body += drawRow(bW, bD, 68);
+    body += '<text x="' + (x0 - 11) + '" y="67" text-anchor="middle" font-size="15.5" font-weight="900" fill="#0f172a">' + opDisp + '</text>';
+    body += '<line x1="' + (x0 - 18) + '" y1="75" x2="' + (totalW - 10) + '" y2="75" stroke="#0f172a" stroke-width="1.9"/>';
+    for (i = 0; i < wholeCols; i++) {
+      body += '<rect x="' + (colX('w', i) - 11) + '" y="81" width="22" height="22" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.15"/>';
+    }
+    if (decCols > 0) {
+      body += '<text x="' + colX('dot', 0) + '" y="98" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="17" font-weight="900" fill="#0f172a">.</text>';
+      for (i = 0; i < decCols; i++) {
+        body += '<rect x="' + (colX('d', i) - 11) + '" y="81" width="22" height="22" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.15"/>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + totalW + ' ' + H + '" width="' + totalW + '" height="' + H + '" role="img" aria-label="Decimal column ' + opDisp + '">' + body + '</svg>';
+  }
+
   function renderVerticalMul(vp, lang) {
     if ((vp.op !== '×' && vp.op !== 'x' && vp.op !== '*') || vp.hideResult !== true) return '';
     var a = String(vp.a == null ? '' : vp.a).trim();
@@ -2590,7 +2779,11 @@
       if (type === 'sieve_grid') return renderSieveGrid(props, lang);
       if (type === 'factor_pair') return renderFactorPair(props, lang);
       if (type === 'order_ops_step') return renderOrderOpsStep(props, lang);
-      if (type === 'vertical') return (props.op === '×' || props.op === 'x' || props.op === '*') ? renderVerticalMul(props, lang) : renderVerticalDiv(props, lang);
+      if (type === 'vertical') {
+        if (props.op === '×' || props.op === 'x' || props.op === '*') return renderVerticalMul(props, lang);
+        if (props.op === '+' || props.op === '−' || props.op === '-') return renderVerticalAddSub(props, lang);
+        return renderVerticalDiv(props, lang);
+      }
       if (type === 'place_value') return renderPlaceValueChart(props, lang);
       if (type === 'number_line') return renderNumberLine(props);
       if (type === 'fraction_bar') return renderFractionBar(props, pfx);
