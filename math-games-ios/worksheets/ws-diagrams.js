@@ -1585,7 +1585,15 @@
   }
 
   function renderFractionBar(vp, pfx) {
-    var parts = (vp.parts && vp.parts.length) ? vp.parts : [{ numerator: vp.numerator || 1, denominator: vp.denominator || 4 }];
+    var copiesRaw = (!vp.parts || !vp.parts.length) ? Math.max(1, Math.round(Number(vp.copies) || 1)) : 1;
+    var hasEllipsis = copiesRaw > 6;
+    var copiesShow = hasEllipsis ? 4 : copiesRaw;
+    var parts = (vp.parts && vp.parts.length) ? vp.parts : [];
+    if (!parts.length) {
+      for (var ci = 0; ci < copiesShow; ci++) {
+        parts.push({ numerator: vp.numerator || 1, denominator: vp.denominator || 4 });
+      }
+    }
     var p, k, out = [patternDefs(pfx)];
     if (parts.length === 1 && Number(parts[0].denominator) === 100 && (vp.decimalScale || vp.percentGrid)) {
       var n100 = Math.max(0, Math.min(100, Math.round(Number(parts[0].numerator) || 0)));
@@ -1640,17 +1648,25 @@
       var nChk = Math.max(0, Number(parts[p].numerator) || 0);
       if (nChk > dChk) maxUnits = Math.max(maxUnits, Math.min(3, Math.ceil(nChk / dChk)));
     }
-    var W = 310, barH = 22, gap = 12, extraH = (hasScale || maxUnits > 1) ? 14 : 0;
-    var H = parts.length * (barH + gap) + 10 + extraH;
+    var isCopies = copiesRaw >= 2 && (!vp.parts || !vp.parts.length);
+    var W = 310, barH = isCopies ? (copiesShow >= 4 ? 14 : 18) : 22;
+    var gap = isCopies ? (copiesShow >= 4 ? 5 : 7) : 12;
+    var ellH = hasEllipsis ? 14 : 0;
+    var extraH = (hasScale || maxUnits > 1) ? 14 : 0;
+    var H = parts.length * (barH + gap) + ellH + 10 + extraH;
     for (p = 0; p < parts.length; p++) {
       var rawDen = Math.max(1, Number(parts[p].denominator) || 4);
       var rawNum = Math.max(0, Math.min(rawDen * maxUnits, Number(parts[p].numerator) || 0));
-      var y = 8 + p * (barH + gap);
+      var y = 8 + p * (barH + gap) + (hasEllipsis && p === parts.length - 1 ? ellH : 0);
+      if (hasEllipsis && p === parts.length - 1) {
+        out.push('<text x="134" y="' + (y - 3) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#475569">⋮</text>');
+      }
+      var patId = isCopies ? 'p0' : ('p' + (p % 2));
       if (rawDen > 20) {
         var fillW = (rawNum / (rawDen * maxUnits)) * 240;
         out.push('<rect x="14" y="' + y + '" width="240" height="' + barH + '" fill="#ffffff" stroke="#143a57" stroke-width="1.2"/>');
         if (fillW > 0.5) {
-          out.push('<rect x="14" y="' + y + '" width="' + fillW.toFixed(1) + '" height="' + barH + '" fill="url(#' + pfx + 'p' + (p % 2) + ')" stroke="#143a57" stroke-width="1.1"/>');
+          out.push('<rect x="14" y="' + y + '" width="' + fillW.toFixed(1) + '" height="' + barH + '" fill="url(#' + pfx + patId + ')" stroke="#143a57" stroke-width="1.1"/>');
         }
         for (k = 1; k < 10; k++) {
           var tx = (14 + k * 24).toFixed(1);
@@ -1660,7 +1676,7 @@
         var totalCells = rawDen * maxUnits;
         var cw = 240 / totalCells;
         for (k = 0; k < totalCells; k++) {
-          out.push('<rect x="' + (14 + k * cw).toFixed(1) + '" y="' + y + '" width="' + cw.toFixed(1) + '" height="' + barH + '" fill="' + (k < rawNum ? ('url(#' + pfx + 'p' + (p % 2) + ')') : '#ffffff') + '" stroke="#143a57" stroke-width="1.05"/>');
+          out.push('<rect x="' + (14 + k * cw).toFixed(1) + '" y="' + y + '" width="' + cw.toFixed(1) + '" height="' + barH + '" fill="' + (k < rawNum ? ('url(#' + pfx + patId + ')') : '#ffffff') + '" stroke="#143a57" stroke-width="1.05"/>');
         }
         if (maxUnits > 1) {
           for (var u = 1; u < maxUnits; u++) {
@@ -1669,9 +1685,16 @@
           }
         }
       }
-      if (!vp.hideLabel) {
+      if (!vp.hideLabel && !isCopies) {
         out.push('<text x="264" y="' + (y + 15) + '" font-size="11" font-weight="800" fill="#143a57">' + rawNum + '/' + rawDen + '</text>');
       }
+    }
+    if (isCopies) {
+      var topY = 8, botY = 8 + (parts.length - 1) * (barH + gap) + ellH + barH;
+      var midY = (topY + botY) / 2;
+      out.push('<path d="M258 ' + topY + ' L263 ' + topY + ' L263 ' + botY + ' L258 ' + botY + '" fill="none" stroke="#143a57" stroke-width="1.3"/>');
+      out.push('<rect x="268" y="' + (midY - 11).toFixed(1) + '" width="38" height="22" rx="6" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.1"/>');
+      out.push('<text x="287" y="' + (midY + 4).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#0c4a6e">×' + copiesRaw + '</text>');
     }
     if (maxUnits > 1) {
       var uy = 8 + parts.length * (barH + gap) + 2;
@@ -2622,9 +2645,67 @@
   }
 
   function renderVerticalMul(vp, lang) {
-    if ((vp.op !== '×' && vp.op !== 'x' && vp.op !== '*') || vp.hideResult !== true) return '';
+    if (vp.op !== '×' && vp.op !== 'x' && vp.op !== '*') return '';
     var a = String(vp.a == null ? '' : vp.a).trim();
     var b = String(vp.b == null ? '' : vp.b).trim();
+    var hasDec = a.indexOf('.') >= 0 || b.indexOf('.') >= 0;
+    if (hasDec && /^\d+(?:\.\d+)?$/.test(a) && /^\d+(?:\.\d+)?$/.test(b) && vp.hideResult !== false) {
+      var aDig = a.replace('.', ''), bDig = b.replace('.', '');
+      var aDp = a.indexOf('.') >= 0 ? (a.length - 1 - a.indexOf('.')) : 0;
+      var bDp = b.indexOf('.') >= 0 ? (b.length - 1 - b.indexOf('.')) : 0;
+      var totDp = aDp + bDp;
+      var prodLenD = String(parseInt(aDig || '0', 10) * parseInt(bDig || '0', 10)).length;
+      var colsD = Math.max(3, Math.min(6, Math.max(aDig.length, bDig.length, prodLenD, totDp + 1)));
+      var twoRowsD = bDig.replace(/^0+/, '').length >= 2;
+      var cwD = 25, gridW = colsD * cwD;
+      var WD = Math.max(216, gridW + 58);
+      var x0D = Math.round((WD - gridW) / 2) + 8;
+      var HD = twoRowsD ? 174 : 118;
+      var bodyD = '', di, dcx;
+      var aPadD = aDig.padStart(colsD, ' '), bPadD = bDig.padStart(colsD, ' ');
+      for (di = 0; di < colsD; di++) {
+        dcx = x0D + di * cwD + cwD / 2;
+        if (aPadD.charAt(di) !== ' ') {
+          bodyD += '<text x="' + dcx + '" y="32" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16.5" font-weight="800" fill="#0f172a">' + aPadD.charAt(di) + '</text>';
+        }
+        if (bPadD.charAt(di) !== ' ') {
+          bodyD += '<text x="' + dcx + '" y="55" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16.5" font-weight="800" fill="#0f172a">' + bPadD.charAt(di) + '</text>';
+        }
+      }
+      if (aDp > 0) bodyD += '<circle cx="' + (x0D + (colsD - aDp) * cwD) + '" cy="30" r="2.7" fill="#d97706"/>';
+      if (bDp > 0) bodyD += '<circle cx="' + (x0D + (colsD - bDp) * cwD) + '" cy="53" r="2.7" fill="#d97706"/>';
+      bodyD += '<text x="' + (x0D - 11) + '" y="54" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f172a">×</text>';
+      bodyD += '<line x1="' + (x0D - 17) + '" y1="62" x2="' + (x0D + gridW + 3) + '" y2="62" stroke="#0f172a" stroke-width="1.9"/>';
+      function decBoxRow(yTop, shiftZero, showSlots) {
+        var r = '';
+        for (var c = 0; c < colsD; c++) {
+          var bx = x0D + c * cwD + 2;
+          var isZ = shiftZero && c === colsD - 1;
+          r += '<rect x="' + bx + '" y="' + yTop + '" width="' + (cwD - 4) + '" height="21" rx="3" fill="' + (isZ ? '#f8fafc' : '#ffffff') + '" stroke="' + (isZ ? '#cbd5e1' : '#94a3b8') + '" stroke-width="1.1"' + (isZ ? ' stroke-dasharray="2.5 2"' : '') + '/>';
+          if (isZ) r += '<text x="' + (bx + (cwD - 4) / 2) + '" y="' + (yTop + 15) + '" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700" fill="#94a3b8">0</text>';
+          if (showSlots && c > 0) {
+            r += '<circle cx="' + (x0D + c * cwD) + '" cy="' + (yTop + 18) + '" r="2.1" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="1.5 1.5"/>';
+          }
+        }
+        return r;
+      }
+      if (!twoRowsD) {
+        bodyD += decBoxRow(69, false, true);
+      } else {
+        bodyD += decBoxRow(68, false, false);
+        bodyD += '<text x="' + (x0D - 11) + '" y="109" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">+</text>';
+        bodyD += decBoxRow(94, true, false);
+        bodyD += '<line x1="' + (x0D - 17) + '" y1="121" x2="' + (x0D + gridW + 3) + '" y2="121" stroke="#0f172a" stroke-width="1.8"/>';
+        bodyD += decBoxRow(127, false, true);
+      }
+      var cueD = lang === 'en'
+        ? 'Multiply as whole numbers, then place the dot'
+        : (lang === 'sc' ? '先当整数乘，数清小数位再点小数点' : '先當整數乘，數清小數位再點小數點');
+      bodyD += '<text x="' + (WD / 2) + '" y="' + (HD - 7) + '" text-anchor="middle" font-size="8.7" font-weight="700" fill="#92400e">' + esc(cueD) + '</text>';
+      var ariaD = lang === 'en' ? ('Decimal column multiplication: ' + a + ' × ' + b) : ('小數直式乘法草稿：' + a + ' × ' + b);
+      return '<svg class="ws-svg ws-svg-sm" viewBox="0 0 ' + WD + ' ' + HD + '" role="img" aria-label="' + esc(ariaD) + '">' + bodyD + '</svg>';
+    }
+    if (vp.hideResult !== true) return '';
     if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return '';
     var prodLen = String(parseInt(a, 10) * parseInt(b, 10)).length;
     var cols = Math.max(3, Math.min(5, Math.max(a.length, b.length, prodLen)));
