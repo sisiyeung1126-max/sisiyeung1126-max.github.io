@@ -2071,6 +2071,97 @@
 
   function renderBalanceScale(props, lang) {
     var vn = String(props.varName || 'x');
+    if (props.exprMode === 'expr' || props.exprMode === 'eval') {
+      var isEv = props.exprMode === 'eval';
+      var coef = props.coef != null ? Number(props.coef) : 1;
+      var c = Number(props.constVal) || 0;
+      var divBy = Number(props.divBy) || 0;
+      var revSub = !!props.reverseSub, revDiv = !!props.reverseDiv;
+      var evVal = props.evalVal != null ? String(props.evalVal) : '';
+      var items = [];
+      function pushBoxes(cnt, take) {
+        if (cnt <= 0) return;
+        if (cnt <= 5) {
+          for (var b = 0; b < cnt; b++) items.push({ k: 'box', t: vn, take: take });
+        } else {
+          items.push({ k: 'box', t: vn, take: take });
+          items.push({ k: 'op', t: '× ' + cnt });
+        }
+      }
+      if (revDiv && c) {
+        items.push({ k: 'tot', t: String(c) });
+        items.push({ k: 'op', t: '÷' });
+        items.push({ k: 'box', t: vn });
+        items.push({ k: 'lbl', t: lang === 'en' ? 'parts' : '份' });
+      } else if (divBy >= 2) {
+        items.push({ k: 'div', d: divBy });
+        if (c > 0) { items.push({ k: 'op', t: '+' }); items.push({ k: 'pos', t: '+' + c }); }
+        else if (c < 0) { items.push({ k: 'op', t: '−' }); items.push({ k: 'neg', t: '−' + (-c) }); }
+      } else if (revSub) {
+        items.push({ k: 'tot', t: String(c) });
+        items.push({ k: 'op', t: '−' });
+        pushBoxes(coef, true);
+      } else {
+        pushBoxes(coef, false);
+        if (c > 0) { if (coef > 0) items.push({ k: 'op', t: '+' }); items.push({ k: 'pos', t: '+' + c }); }
+        else if (c < 0) { items.push({ k: 'op', t: '−' }); items.push({ k: 'neg', t: '−' + (-c) }); }
+      }
+      function itemW(it) {
+        if (it.k === 'box') return 30;
+        if (it.k === 'div') return Math.min(it.d, 5) * 22 + 48;
+        if (it.k === 'op') return it.t.length > 2 ? 32 : 16;
+        if (it.k === 'lbl') return lang === 'en' ? 34 : 18;
+        return Math.max(34, it.t.length * 9 + 14);
+      }
+      var totW = 0, gap = 6, idx;
+      for (idx = 0; idx < items.length; idx++) totW += itemW(items[idx]) + (idx ? gap : 0);
+      var x0 = Math.max(12, Math.round((320 - totW) / 2)), y0 = isEv ? 30 : 22;
+      var H = isEv ? 96 : 84;
+      var s = '<svg class="ws-svg" viewBox="0 0 320 ' + H + '" role="img" aria-label="Algebraic mystery-box model">';
+      if (isEv) {
+        var pill = vn + ' = ' + evVal + ' → ?';
+        var pw = Math.max(88, pill.length * 8 + 20);
+        s += '<rect x="' + Math.round((320 - pw) / 2) + '" y="4" width="' + pw + '" height="20" rx="10" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.4"/>';
+        s += '<text x="160" y="18" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1a237e">' + esc(pill) + '</text>';
+      }
+      var cx = x0;
+      for (idx = 0; idx < items.length; idx++) {
+        var it = items[idx], w = itemW(it);
+        if (it.k === 'box') {
+          s += '<rect x="' + cx + '" y="' + y0 + '" width="30" height="30" rx="6" fill="' + (it.take ? '#ffebee' : '#e8eaf6') + '" stroke="' + (it.take ? '#c62828' : '#3949ab') + '" stroke-width="2"' + (it.take ? ' stroke-dasharray="4 2"' : '') + '/>';
+          s += '<text x="' + (cx + 15) + '" y="' + (y0 + 20) + '" text-anchor="middle" font-size="14" font-weight="900" fill="' + (it.take ? '#b71c1c' : '#1a237e') + '">' + esc(it.t) + '</text>';
+        } else if (it.k === 'div') {
+          var showD = Math.min(it.d, 5), bx = cx + 44;
+          s += '<rect x="' + cx + '" y="' + y0 + '" width="26" height="30" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="2"/>';
+          s += '<text x="' + (cx + 13) + '" y="' + (y0 + 20) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#1a237e">' + esc(vn) + '</text>';
+          s += '<text x="' + (cx + 35) + '" y="' + (y0 + 20) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#334155">÷' + it.d + '</text>';
+          s += '<rect x="' + bx + '" y="' + (y0 + 3) + '" width="' + (showD * 22) + '" height="24" rx="5" fill="#f8fafc" stroke="#3949ab" stroke-width="1.6"/>';
+          for (var j = 0; j < showD; j++) {
+            var jx = bx + j * 22;
+            if (j === 0) s += '<rect x="' + (jx + 1) + '" y="' + (y0 + 4) + '" width="20" height="22" rx="4" fill="#3949ab"/>';
+            if (j > 0) s += '<line x1="' + jx + '" y1="' + (y0 + 4) + '" x2="' + jx + '" y2="' + (y0 + 26) + '" stroke="#9fa8da" stroke-width="1.3" stroke-dasharray="3 2"/>';
+            if (j === 0) s += '<text x="' + (jx + 11) + '" y="' + (y0 + 19) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff">1</text>';
+            else if (j === showD - 1 && it.d > 5) s += '<text x="' + (jx + 11) + '" y="' + (y0 + 19) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3949ab">…' + it.d + '</text>';
+          }
+        } else if (it.k === 'op' || it.k === 'lbl') {
+          s += '<text x="' + (cx + w / 2) + '" y="' + (y0 + 20) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#334155">' + esc(it.t) + '</text>';
+        } else {
+          var bg = it.k === 'tot' ? '#e3f2fd' : (it.k === 'neg' ? '#ffebee' : '#fff3e0');
+          var bd = it.k === 'tot' ? '#1565c0' : (it.k === 'neg' ? '#c62828' : '#ef6c00');
+          var fg = it.k === 'tot' ? '#0d47a1' : (it.k === 'neg' ? '#b71c1c' : '#e65100');
+          s += '<rect x="' + cx + '" y="' + (y0 + 2) + '" width="' + w + '" height="26" rx="13" fill="' + bg + '" stroke="' + bd + '" stroke-width="1.6"/>';
+          s += '<text x="' + (cx + w / 2) + '" y="' + (y0 + 19) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="' + fg + '">' + esc(it.t) + '</text>';
+        }
+        cx += w + gap;
+      }
+      var note = isEv
+        ? (lang === 'en' ? ('Replace each ' + vn + ' with ' + evVal + ' and calculate')
+          : (lang === 'sc' ? ('把每个 ' + vn + ' 换成 ' + evVal + ' 再计算') : ('把每個 ' + vn + ' 換成 ' + evVal + ' 再計算')))
+        : (lang === 'en' ? 'Look at the mystery boxes and numbers to write the expression'
+          : (lang === 'sc' ? '观察谜盒与数量，写出对应代数式' : '觀察謎盒與數量，寫出對應代數式'));
+      s += '<text x="160" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">' + esc(note) + '</text></svg>';
+      return s;
+    }
     if (props.eqDivMode) {
       var d = Math.max(2, Math.min(12, Number(props.divBy) || 2));
       var c = Number(props.constVal) || 0;
@@ -2088,10 +2179,16 @@
         var lbl = i === 0 ? (vn + '÷' + d) : (i === showN - 1 && d > 6 ? '…' + d : '');
         if (lbl) s += '<text x="' + (cx + cellW / 2) + '" y="43" text-anchor="middle" font-size="11" font-weight="900" fill="' + (i === 0 ? '#fff' : '#0d47a1') + '">' + esc(lbl) + '</text>';
       }
-      var eqStr = (vn + ' ÷ ' + d) + (c > 0 ? ' + ' + c : (c < 0 ? ' − ' + (-c) : ''));
-      eqStr = props.rhsLeft ? (rhs + ' = ' + eqStr) : (eqStr + ' = ' + rhs);
-      s += '<rect x="74" y="68" width="172" height="32" rx="10" fill="#f8fafc" stroke="#90caf9" stroke-width="1.6"/>';
-      s += '<text x="160" y="89" text-anchor="middle" font-size="14" font-weight="900" fill="#143a57">' + esc(eqStr) + '</text></svg>';
+      if (props.hideExpr) {
+        var dNote = lang === 'en' ? 'Look at the equal-share bar to write the equation'
+          : (lang === 'sc' ? '观察等分条形，写出对应方程' : '觀察等分條形，寫出對應方程');
+        s += '<text x="160" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">' + esc(dNote) + '</text></svg>';
+      } else {
+        var eqStr = (vn + ' ÷ ' + d) + (c > 0 ? ' + ' + c : (c < 0 ? ' − ' + (-c) : ''));
+        eqStr = props.rhsLeft ? (rhs + ' = ' + eqStr) : (eqStr + ' = ' + rhs);
+        s += '<rect x="74" y="68" width="172" height="32" rx="10" fill="#f8fafc" stroke="#90caf9" stroke-width="1.6"/>';
+        s += '<text x="160" y="89" text-anchor="middle" font-size="14" font-weight="900" fill="#143a57">' + esc(eqStr) + '</text></svg>';
+      }
       return s;
     }
     var lx = Number(props.leftX) || 0, lc = Number(props.leftC) || 0;
