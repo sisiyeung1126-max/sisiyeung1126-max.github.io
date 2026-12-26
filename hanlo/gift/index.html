@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanlo Pro Gift &amp; Offer Code — Redeem on iOS</title>
+  <meta name="description" content="Redeem your Hanlo Pro Apple Offer Code or start your 7-day free trial on iPhone and iPad. Zero cookies, zero tracking." />
+  <style>
+    :root {
+      --paper: #FAF7F2;
+      --paper-subtle: #F2ECE2;
+      --surface: #FFFFFF;
+      --ink: #1C1B19;
+      --ink-secondary: #534F49;
+      --ink-muted: #787269;
+      --seal: #B83B2A;
+      --seal-soft: rgba(184, 59, 42, 0.11);
+      --jade: #2D7D5F;
+      --jade-soft: rgba(45, 125, 95, 0.11);
+      --amber: #A66E1E;
+      --amber-soft: rgba(166, 110, 30, 0.12);
+      --border: rgba(28, 27, 25, 0.12);
+      --serif: "Songti SC", "Iowan Old Style", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--seal); text-decoration: none; }
+    .webview-banner {
+      display: none;
+      background: var(--ink);
+      color: #FAF7F2;
+      padding: 12px 16px;
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.45;
+    }
+    .webview-banner.show { display: block; }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 22px 20px 60px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .seal {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--seal);
+      color: #FAF7F2;
+      display: grid;
+      place-items: center;
+      font-family: var(--serif);
+      font-size: 16px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: var(--paper-subtle);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .lang-switch button.active {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--jade);
+      background: var(--jade-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: 26px;
+      line-height: 1.22;
+      margin: 12px 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: var(--ink-secondary); font-size: 14px; margin: 0 0 16px; }
+    .code-box {
+      background: var(--paper);
+      border: 1.5px dashed var(--seal);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .code-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--seal);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 15px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-seal { background: var(--seal); color: #FAF7F2; }
+    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border); }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    .steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .steps li { margin-bottom: 6px; }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="webview-banner" class="webview-banner" role="alert"></div>
+
+  <main class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../">
+        <span class="seal">汉</span>
+        <span>Hanlo</span>
+      </a>
+      <div class="lang-switch" aria-label="Language">
+        <button id="lang-en" type="button">EN</button>
+        <button id="lang-tw" type="button">繁中</button>
+        <button id="lang-hk" type="button">粵語</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <span id="badge-text" class="eyebrow"></span>
+      <h1 id="hero-title"></h1>
+      <p id="hero-desc" class="muted"></p>
+
+      <div id="code-section" style="display:none;">
+        <div class="code-box">
+          <div id="code-label" style="font-size:11px; color:var(--ink-muted); font-weight:700;"></div>
+          <div id="code-value" class="code-value"></div>
+        </div>
+        <a id="btn-redeem" class="btn btn-seal" href="#"></a>
+        <button id="btn-copy" type="button" class="btn btn-outline"></button>
+        <div id="copy-note" style="font-size:12px; color:var(--jade); text-align:center; min-height:18px;"></div>
+      </div>
+
+      <div id="trial-section" style="display:none;">
+        <a id="btn-appstore" class="btn btn-seal" href="https://apps.apple.com/app/id6852107435" target="_blank" rel="noopener noreferrer"></a>
+        <form id="manual-form" class="input-row">
+          <input id="manual-code" type="text" maxlength="32" autocomplete="off" />
+          <button id="btn-apply" type="submit" class="btn btn-outline" style="width:auto; margin:0; padding:10px 14px;"></button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="steps-title" style="font-family:var(--serif); font-size:18px; margin:0 0 10px;"></h2>
+      <ol id="steps-list" class="steps"></ol>
+    </section>
+
+    <footer>
+      Zero cookies · Zero tracking pixels · Official Apple App Store redemption · <a href="../tone-test/">60s Tone Test</a> · <a href="../privacy.html">Privacy</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const APP_ID = '6852107435';
+      const APP_STORE_URL = 'https://apps.apple.com/app/id' + APP_ID;
+
+      const COPY = {
+        en: {
+          webview: 'Using an in-app browser? Tap ⋯ (top right) → “Open in Safari” so Apple’s App Store redemption sheet opens smoothly.',
+          badgeCode: 'OFFICIAL APPLE OFFER CODE · ZERO TRACKING',
+          badgeTrial: '7-DAY FREE TRIAL · iOS NATIVE',
+          titleCode: 'Unlock Hanlo Pro on iPhone & iPad',
+          titleTrial: 'Try Hanlo Pro Free for 7 Days',
+          desc: 'Includes full HSK 1–3 (72 micro-lessons), 30 spoken stories, HSK-locked AI Roleplay ($0 extra AI fee), FSRS 6-mode & offline VisionKit OCR.',
+          codeLabel: 'YOUR OFFER CODE',
+          redeemBtn: 'Redeem Code on App Store →',
+          copyBtn: 'Copy Offer Code',
+          copied: 'Code copied! Paste inside App Store or Hanlo → More → Redeem Code.',
+          appStoreBtn: 'Download Hanlo on App Store →',
+          inputPlaceholder: 'Have an offer code? Enter here…',
+          applyBtn: 'Apply',
+          stepsTitle: 'How to redeem in 15 seconds',
+          steps: [
+            'Open this page in Safari on your iPhone or iPad (if opened inside Instagram/Facebook/Threads, tap ⋯ → Open in Safari).',
+            'Tap the crimson button above to open Apple’s official Offer Code sheet.',
+            'No Hanlo account needed—your Pro access and iCloud sync activate immediately.'
+          ]
+        },
+        tw: {
+          webview: '目前使用社群 App 內建瀏覽器：請點右上角「⋯」→「在 Safari 開啟」，即可一鍵喚起 Apple 官方兌換頁。',
+          badgeCode: 'Apple 官方優惠碼 · 零追蹤頁',
+          badgeTrial: '7 天免費試用 · iPhone / iPad',
+          titleCode: '兌換 Hanlo Pro 成人中文工作室',
+          titleTrial: '免費試用 Hanlo Pro 7 天',
+          desc: '一次解鎖 HSK 1–3（72 堂微課／600 詞）、30 篇口語故事、HSK 受控 AI 角色扮演（免額外 AI 費）、FSRS 6 模式與離線菜單 OCR。',
+          codeLabel: '你的專屬優惠碼',
+          redeemBtn: '前往 App Store 一鍵兌換 →',
+          copyBtn: '複製優惠碼',
+          copied: '已複製優惠碼！可在 App Store 或 Hanlo → 更多 → 兌換代碼貼上。',
+          appStoreBtn: '前往 App Store 下載 Hanlo →',
+          inputPlaceholder: '有優惠碼？在此輸入…',
+          applyBtn: '套用',
+          stepsTitle: '15 秒快速兌換步驟',
+          steps: [
+            '若從 Instagram／Facebook／Threads 點入，請先按右上角「⋯ → 在 Safari 開啟」。',
+            '點擊上方硃砂紅按鈕，系統將直接喚起 Apple 官方訂閱兌換表單。',
+            '免註冊帳號，啟用後即自動透過 iCloud 同步進度與桌面小工具。'
+          ]
+        },
+        hk: {
+          webview: '你而家用緊 App 內置瀏覽器：撳右上角「⋯」→「喺 Safari 開啟」，先可以一撳彈出 Apple 官方兌換畫面。',
+          badgeCode: 'Apple 官方優惠碼 · 零追蹤',
+          badgeTrial: '7 日免費試用 · iPhone / iPad',
+          titleCode: '兌換 Hanlo Pro 成人實戰中文',
+          titleTrial: '免費試用 Hanlo Pro 7 日',
+          desc: '包晒 HSK 1–3（72 課／600 詞）、30 篇真實口語故事、HSK 鎖定 AI 角色扮演（唔使額外畀 AI 費）、FSRS 6 模式同離線菜單掃描。',
+          codeLabel: '你嘅專屬優惠碼',
+          redeemBtn: '去 App Store 一撳兌換 →',
+          copyBtn: '複製優惠碼',
+          copied: '複製咗喇！可以去 App Store 或者 Hanlo → More → Redeem Code 貼上。',
+          appStoreBtn: '去 App Store 下載 Hanlo →',
+          inputPlaceholder: '有優惠碼？喺度輸入…',
+          applyBtn: '套用',
+          stepsTitle: '15 秒極速兌換教學',
+          steps: [
+            '如果係由 IG / FB / Threads 撳入嚟，先撳右上角「⋯ → 喺 Safari 開啟」。',
+            '撳上面個掣，直接打開 Apple 官方優惠碼兌換頁。',
+            '完全唔使開 Account，即刻自動經 iCloud 同步學習記錄同桌面 Widget。'
+          ]
+        }
+      };
+
+      const ua = navigator.userAgent || '';
+      const isInAppWebView = /Instagram|FBAN|FBAV|FB_IAB|Threads|Line|MicroMessenger/i.test(ua);
+
+      function detectLang() {
+        const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']).join(',').toLowerCase();
+        if (langs.includes('zh-hk') || langs.includes('zh-mo') || langs.includes('yue')) return 'hk';
+        if (langs.includes('zh-tw') || langs.includes('zh-hant')) return 'tw';
+        return 'en';
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      let activeCode = (params.get('code') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 32).toUpperCase();
+      let lang = detectLang();
+
+      const el = (id) => document.getElementById(id);
+
+      function render() {
+        const t = COPY[lang];
+        const banner = el('webview-banner');
+        banner.textContent = t.webview;
+        banner.classList.toggle('show', isInAppWebView);
+
+        ['en', 'tw', 'hk'].forEach((k) => {
+          el('lang-' + k).classList.toggle('active', k === lang);
+        });
+
+        el('badge-text').textContent = activeCode ? t.badgeCode : t.badgeTrial;
+        el('hero-title').textContent = activeCode ? t.titleCode : t.titleTrial;
+        el('hero-desc').textContent = t.desc;
+        el('steps-title').textContent = t.stepsTitle;
+        el('steps-list').innerHTML = t.steps.map((s) => '<li>' + s + '</li>').join('');
+
+        if (activeCode) {
+          el('code-section').style.display = 'block';
+          el('trial-section').style.display = 'none';
+          el('code-label').textContent = t.codeLabel;
+          el('code-value').textContent = activeCode;
+          const redeemUrl = 'https://apps.apple.com/redeem?ctx=offercodes&id=' + APP_ID + '&code=' + encodeURIComponent(activeCode);
+          el('btn-redeem').href = redeemUrl;
+          el('btn-redeem').textContent = t.redeemBtn;
+          el('btn-copy').textContent = t.copyBtn;
+        } else {
+          el('code-section').style.display = 'none';
+          el('trial-section').style.display = 'block';
+          el('btn-appstore').href = APP_STORE_URL;
+          el('btn-appstore').textContent = t.appStoreBtn;
+          el('manual-code').placeholder = t.inputPlaceholder;
+          el('btn-apply').textContent = t.applyBtn;
+        }
+      }
+
+      ['en', 'tw', 'hk'].forEach((k) => {
+        el('lang-' + k).addEventListener('click', () => {
+          lang = k;
+          render();
+        });
+      });
+
+      el('btn-copy').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(activeCode);
+          el('copy-note').textContent = COPY[lang].copied;
+        } catch {
+          el('copy-note').textContent = activeCode;
+        }
+      });
+
+      el('manual-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cleaned = (el('manual-code').value || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 32).toUpperCase();
+        if (cleaned) {
+          activeCode = cleaned;
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
